@@ -1807,6 +1807,9 @@ public class JNI {
 
 	public static int MDBX_MVCC_RETARDED;
 
+	/** An operation cannot continue because a lagging reader blocks GC reclaiming and old MVCC snapshot recycling. */
+	public static int MDBX_LAGGARD_READER;
+
 	public static int MDBX_LAST_ADDED_ERRCODE;
 
 //
@@ -4563,8 +4566,6 @@ public class JNI {
 	// Extra operation methods
 	//====================================================//
 	//TODO: MDBX_msg_func
-
-	//TODO: mdbx_reader_list
 
 
 	public static final long mdbx_default_pagesize() {

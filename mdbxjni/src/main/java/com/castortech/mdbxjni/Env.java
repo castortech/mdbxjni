@@ -42,6 +42,7 @@ import static com.castortech.mdbxjni.JNI.mdbx_env_open;
 import static com.castortech.mdbxjni.JNI.mdbx_env_openW;
 import static com.castortech.mdbxjni.JNI.mdbx_env_set_flags;
 import static com.castortech.mdbxjni.JNI.mdbx_env_set_geometry;
+import static com.castortech.mdbxjni.JNI.mdbx_env_set_hsr;
 import static com.castortech.mdbxjni.JNI.mdbx_env_set_mapsize;
 import static com.castortech.mdbxjni.JNI.mdbx_env_set_maxdbs;
 import static com.castortech.mdbxjni.JNI.mdbx_env_set_maxreaders;
@@ -52,6 +53,10 @@ import static com.castortech.mdbxjni.JNI.mdbx_env_stat_ex;
 import static com.castortech.mdbxjni.JNI.mdbx_env_sync;
 import static com.castortech.mdbxjni.JNI.mdbx_env_sync_ex;
 import static com.castortech.mdbxjni.JNI.mdbx_env_sync_poll;
+import static com.castortech.mdbxjni.JNI.mdbx_reader_check;
+import static com.castortech.mdbxjni.JNI.mdbx_reader_list;
+import static com.castortech.mdbxjni.JNI.mdbx_thread_register;
+import static com.castortech.mdbxjni.JNI.mdbx_thread_unregister;
 import static com.castortech.mdbxjni.JNI.mdbx_txn_begin;
 import static com.castortech.mdbxjni.JNI.mdbx_txn_begin_ex;
 import static com.castortech.mdbxjni.Util.checkArgNotNull;
@@ -108,6 +113,13 @@ public class Env extends NativeObject implements Closeable {
 	private MemorySegment dataCmpStub;
 	private static MemorySegment loggerStub;
 	private static MemorySegment loggerBuffer;
+	/** Holds the HSR upcall stub; it must outlive the native environment. */
+	private Arena hsrArena;
+	private MemorySegment hsrStub;
+	private volatile HandleSlowReaders hsrHandler;
+
+	/** {@code mdbx_tid_t} is a 32-bit {@code DWORD} on Windows and a pointer-sized {@code pthread_t} elsewhere. */
+	private static final ValueLayout TID_LAYOUT = isWindows() ? ValueLayout.JAVA_INT : ValueLayout.JAVA_LONG;
 	private Comparator<byte[]> keyComparator;
 	private Comparator<byte[]> dataComparator;
 	private Database mainDb;  //represents the main DB used by MDBX to maintain the list of databases
@@ -284,6 +296,10 @@ public class Env extends NativeObject implements Closeable {
 			setMaxReaders(config.getMaxReaders());
 		}
 
+		if (config.getHandleSlowReaders() != null) {
+			setHandleSlowReaders(config.getHandleSlowReaders());
+		}
+
 		if (!config.getOptions().isEmpty()) {
 			setOptions(config.getOptions());
 		}
@@ -327,6 +343,13 @@ public class Env extends NativeObject implements Closeable {
 
 			mdbx_env_close(self);
 			self = 0;
+		}
+
+		if (hsrArena != null) {
+			hsrArena.close();
+			hsrArena = null;
+			hsrStub = null;
+			hsrHandler = null;
 		}
 
 		if (comparatorArena != null) {
@@ -606,6 +629,177 @@ public class Env extends NativeObject implements Closeable {
 	 */
 	public void setMaxReaders(int size) {
 		checkErrorCode(this, mdbx_env_set_maxreaders(pointer(), size));
+	}
+
+	//====================================================//
+	// Long-lived readers (MVCC)
+	// https://libmdbx.dqdkfa.ru/docs/en/overview/restrictions.html#mvcc-and-long-lived-readers
+	//====================================================//
+
+	/**
+	 * <p>
+	 * Install, replace or remove the Handle-Slow-Readers callback.
+	 * </p>
+	 * libmdbx calls it when a write transaction runs out of space because a long-lived reader holds an old MVCC
+	 * snapshot. See {@link HandleSlowReaders} for the rules the handler must follow. It may be set at any time
+	 * after the environment is created, before or after it is opened.
+	 *
+	 * @param handler
+	 *            the handler, or {@code null} to remove it
+	 */
+	public void setHandleSlowReaders(HandleSlowReaders handler) {
+		if (handler == null) {
+			checkErrorCode(this, mdbx_env_set_hsr(pointer(), 0));
+			hsrHandler = null;
+			return;
+		}
+		if (hsrStub == null) {
+			hsrArena = Arena.ofShared();
+			hsrStub = hsrUpcallStub(hsrArena);
+		}
+		hsrHandler = handler;
+		checkErrorCode(this, mdbx_env_set_hsr(pointer(), hsrStub.address()));
+	}
+
+	/** @return the Handle-Slow-Readers callback installed through this object, or {@code null} */
+	public HandleSlowReaders getHandleSlowReaders() {
+		return hsrHandler;
+	}
+
+	private MemorySegment hsrUpcallStub(Arena arena) {
+		try {
+			Class<?> tid = TID_LAYOUT.carrier();
+			MethodHandle handle = MethodHandles.lookup()
+					.findVirtual(Env.class, "hsrUpcall", MethodType.methodType(int.class, MemorySegment.class, //$NON-NLS-1$
+							MemorySegment.class, int.class, tid, long.class, int.class, long.class, int.class))
+					.bindTo(this);
+			FunctionDescriptor descriptor = FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+					ValueLayout.ADDRESS, ValueLayout.JAVA_INT, TID_LAYOUT, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT,
+					ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT);
+			return Linker.nativeLinker().upcallStub(handle, descriptor, arena);
+		}
+		catch (ReflectiveOperationException failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	@SuppressWarnings("unused") // Windows: 32-bit thread id
+	private int hsrUpcall(MemorySegment env, MemorySegment txn, int pid, int tid, long laggard, int gap, long space,
+			int retry) {
+		return hsrUpcall(env, txn, pid, Integer.toUnsignedLong(tid), laggard, gap, space, retry);
+	}
+
+	private int hsrUpcall(MemorySegment env, MemorySegment txn, int pid, long tid, long laggard, int gap, long space,
+			int retry) {
+		HandleSlowReaders handler = hsrHandler;
+		if (handler == null) {
+			return HandleSlowReaders.Action.GIVE_UP.getCode();
+		}
+		try {
+			HandleSlowReaders.Action action = handler.onSlowReader(new HandleSlowReaders.SlowReader(
+					Integer.toUnsignedLong(pid), tid, laggard, Integer.toUnsignedLong(gap), space, retry));
+			return action == null ? HandleSlowReaders.Action.GIVE_UP.getCode() : action.getCode();
+		}
+		catch (Throwable failure) { // An exception leaving an upcall aborts the JVM.
+			try {
+				log.error("Handle-Slow-Readers callback failed", failure); //$NON-NLS-1$
+			}
+			catch (Throwable _) {
+				// nothing more can be done here
+			}
+			return HandleSlowReaders.Action.GIVE_UP.getCode();
+		}
+	}
+
+	/**
+	 * <p>
+	 * Check the reader lock table for stale entries.
+	 * </p>
+	 * Clears the slots of readers whose process or thread has died without ending its transaction, so they no
+	 * longer hold back page reuse. libmdbx also runs this check when opening the environment and before growing
+	 * the database.
+	 *
+	 * @return the number of stale slots that were cleared
+	 */
+	public int readerCheck() {
+		int[] dead = new int[1];
+		checkErrorCode(this, mdbx_reader_check(pointer(), dead));
+		return dead[0];
+	}
+
+	/**
+	 * <p>
+	 * List the entries of the reader lock table.
+	 * </p>
+	 * Use it to find long-lived readers: those with a large {@link ReaderInfo#lag()} or
+	 * {@link ReaderInfo#bytesRetained()}.
+	 *
+	 * @return the active readers, possibly empty
+	 */
+	public List<ReaderInfo> readerList() {
+		ReaderCollector collector = new ReaderCollector();
+		try (Arena arena = Arena.ofConfined()) {
+			Class<?> tid = TID_LAYOUT.carrier();
+			MethodHandle handle = MethodHandles.lookup()
+					.findVirtual(ReaderCollector.class, "apply", MethodType.methodType(int.class, MemorySegment.class, //$NON-NLS-1$
+							int.class, int.class, int.class, tid, long.class, long.class, long.class, long.class))
+					.bindTo(collector);
+			FunctionDescriptor descriptor = FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+					ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, TID_LAYOUT, ValueLayout.JAVA_LONG,
+					ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG);
+			MemorySegment stub = Linker.nativeLinker().upcallStub(handle, descriptor, arena);
+			checkErrorCode(this, mdbx_reader_list(pointer(), stub.address(), 0));
+		}
+		catch (ReflectiveOperationException failure) {
+			throw new IllegalStateException(failure);
+		}
+		return collector.readers;
+	}
+
+	private static final class ReaderCollector {
+		final List<ReaderInfo> readers = new ArrayList<>();
+
+		@SuppressWarnings("unused") // Windows: 32-bit thread id
+		int apply(MemorySegment ctx, int num, int slot, int pid, int thread, long txnid, long lag, long used,
+				long retained) {
+			return apply(ctx, num, slot, pid, Integer.toUnsignedLong(thread), txnid, lag, used, retained);
+		}
+
+		int apply(MemorySegment ctx, int num, int slot, int pid, long thread, long txnid, long lag, long used,
+				long retained) {
+			try {
+				readers.add(new ReaderInfo(num, slot, Integer.toUnsignedLong(pid), thread, txnid, lag, used, retained));
+				return 0;
+			}
+			catch (Throwable _) { // An exception leaving an upcall aborts the JVM.
+				return -1;
+			}
+		}
+	}
+
+	/**
+	 * <p>
+	 * Reserve a reader slot for the current thread ahead of time.
+	 * </p>
+	 * The thread's first read transaction then skips the reader-table lock.
+	 *
+	 * @return false if the thread was already registered
+	 */
+	public boolean registerThread() {
+		int rc = mdbx_thread_register(pointer());
+		checkErrorCode(this, rc);
+		return rc == JNI.MDBX_SUCCESS;
+	}
+
+	/**
+	 * Release the reader slot reserved by {@link #registerThread()}.
+	 *
+	 * @return false if the thread was not registered
+	 */
+	public boolean unregisterThread() {
+		int rc = mdbx_thread_unregister(pointer());
+		checkErrorCode(this, rc);
+		return rc == JNI.MDBX_SUCCESS;
 	}
 
 	/**

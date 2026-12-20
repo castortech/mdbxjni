@@ -79,6 +79,7 @@ public class MDBXException extends RuntimeException {
 		DANGLING_DBI(JNI.MDBX_DANGLING_DBI, "Some cursors and/or other resources should be closed before subDb or corresponding DBI-handle could be (re)used"),
 		OUSTED(JNI.MDBX_OUSTED, "The parked read transaction was outed for the sake of recycling old MVCC snapshots"),
 		MVCC_RETARDED(JNI.MDBX_MVCC_RETARDED, "MVCC snapshot used by read transaction is outdated and could not be copied since corresponding meta-pages was overwritten"),
+		LAGGARD_READER(JNI.MDBX_LAGGARD_READER, "A lagging reader blocks GC reclaiming and the recycling of old MVCC snapshots"),
 		LAST_ADDED_ERRCODE(JNI.MDBX_LAST_ADDED_ERRCODE, "The last added error code"),
 		;
 

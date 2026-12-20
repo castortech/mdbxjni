@@ -347,6 +347,33 @@ public final class FfmCalls {
 		return mdbx_h.mdbx_txn_renew(ptr(txn));
 	}
 
+	public static int mdbx_txn_park(long txn, int autounpark) {
+		return mdbx_h.mdbx_txn_park(ptr(txn), autounpark != 0);
+	}
+
+	public static int mdbx_txn_unpark(long txn, int restartIfOusted) {
+		return mdbx_h.mdbx_txn_unpark(ptr(txn), restartIfOusted != 0);
+	}
+
+	public static int mdbx_env_set_hsr(long env, long hsrCallback) {
+		return mdbx_h.mdbx_env_set_hsr(ptr(env), ptr(hsrCallback));
+	}
+
+	public static int mdbx_reader_check(long env, int[] dead) {
+		try (Arena arena = Arena.ofConfined()) {
+			MemorySegment slot = dead == null ? MemorySegment.NULL : arena.allocate(ValueLayout.JAVA_INT);
+			int rc = mdbx_h.mdbx_reader_check(ptr(env), slot);
+			if (dead != null && dead.length > 0) {
+				dead[0] = slot.get(ValueLayout.JAVA_INT, 0);
+			}
+			return rc;
+		}
+	}
+
+	public static int mdbx_reader_list(long env, long func, long ctx) {
+		return mdbx_h.mdbx_reader_list(ptr(env), ptr(func), ptr(ctx));
+	}
+
 	public static int mdbx_txn_break(long txn) {
 		return mdbx_h.mdbx_txn_break(ptr(txn));
 	}

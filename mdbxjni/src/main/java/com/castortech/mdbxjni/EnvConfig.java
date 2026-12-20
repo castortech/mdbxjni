@@ -30,6 +30,8 @@ public class EnvConfig implements Cloneable {
 
 	private int mode = 0644;  //this is octal
 	private int maxReaders = -1;
+	/** @see Env#setHandleSlowReaders(HandleSlowReaders) */
+	private HandleSlowReaders handleSlowReaders;
 	private long maxDbs = -1;
 	private long pageSize = -1;
 
@@ -70,6 +72,20 @@ public class EnvConfig implements Cloneable {
 
 	public void setMaxReaders(int maxReaders) {
 		this.maxReaders = maxReaders;
+	}
+
+	/** @see Env#setHandleSlowReaders(HandleSlowReaders) */
+	public HandleSlowReaders getHandleSlowReaders() {
+		return handleSlowReaders;
+	}
+
+	/**
+	 * Install a Handle-Slow-Readers callback when the environment is opened.
+	 *
+	 * @see Env#setHandleSlowReaders(HandleSlowReaders)
+	 */
+	public void setHandleSlowReaders(HandleSlowReaders handleSlowReaders) {
+		this.handleSlowReaders = handleSlowReaders;
 	}
 
 	public long getMaxDbs() {

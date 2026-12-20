@@ -197,7 +197,7 @@ public final class FfmDispatch {
 	}
 
 	public static int mdbx_env_set_hsr(long env, long hsr_callback) {
-		throw new UnsupportedOperationException("mdbx_env_set_hsr");
+		return FfmCalls.mdbx_env_set_hsr(env, hsr_callback);
 	}
 
 	public static int mdbx_env_create(long[] penv) {
@@ -449,11 +449,11 @@ public final class FfmDispatch {
 	}
 
 	public static int mdbx_txn_park(long txn, int autounpark) {
-		throw new UnsupportedOperationException("mdbx_txn_park");
+		return FfmCalls.mdbx_txn_park(txn, autounpark);
 	}
 
 	public static int mdbx_txn_unpark(long txn, int restart_if_ousted) {
-		throw new UnsupportedOperationException("mdbx_txn_unpark");
+		return FfmCalls.mdbx_txn_unpark(txn, restart_if_ousted);
 	}
 
 	public static int mdbx_txn_release_all_cursors_ex(long txn, int unbind, long count) {
@@ -805,11 +805,11 @@ public final class FfmDispatch {
 	}
 
 	public static int mdbx_reader_check(long env, int[] dead) {
-		throw new UnsupportedOperationException("mdbx_reader_check");
+		return FfmCalls.mdbx_reader_check(env, dead);
 	}
 
 	public static int mdbx_reader_list(long env, long func, long ctx) {
-		throw new UnsupportedOperationException("mdbx_reader_list");
+		return FfmCalls.mdbx_reader_list(env, func, ctx);
 	}
 
 	public static int mdbx_estimate_distance(long first, long last, long[] distance_items) {

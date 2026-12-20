@@ -98,6 +98,79 @@ public class Transaction extends NativeObject implements Closeable {
 		checkErrorCode(env, this, mdbx_txn_renew(pointer()));
 	}
 
+	/**
+	 * <p>
+	 * Park this read-only transaction.
+	 * </p>
+	 * A parked reader no longer holds back the recycling of old MVCC snapshots: a writer that runs short of space
+	 * may oust it instead of growing the database. This is the libmdbx remedy for long-lived readers (slow
+	 * backups, readers waiting on user input, and so on). Park a reader whenever it pauses between reads, then
+	 * call {@link #unpark(boolean)} before reading again, or pass {@code autoUnpark = true} so the next read
+	 * unparks it.
+	 * <p>
+	 * Fails with {@link MDBXException.Status#EPERM} in no-lock (read-only without LCK file) mode.
+	 *
+	 * @param autoUnpark
+	 *            when true, the next data access unparks the transaction implicitly
+	 * @see <a href="https://libmdbx.dqdkfa.ru/docs/en/overview/restrictions.html#mvcc-and-long-lived-readers">MVCC
+	 *      and long-lived readers</a>
+	 */
+	public void park(boolean autoUnpark) {
+		checkErrorCode(env, this, mdbx_txn_park(pointer(), autoUnpark ? 1 : 0));
+	}
+
+	/**
+	 * <p>
+	 * Unpark a transaction parked by {@link #park(boolean)}.
+	 * </p>
+	 * Does nothing if the transaction is not parked.
+	 *
+	 * @param restartIfOusted
+	 *            if a writer ousted the transaction while it was parked: when true, restart it on the latest
+	 *            snapshot (like {@link #renew()}); when false, leave it reset and throw
+	 * @return true if the transaction had been ousted and was restarted, so it now reads a <b>newer</b> snapshot
+	 *         than before parking; false if the original snapshot is still in place
+	 * @throws MDBXException
+	 *             with {@link MDBXException.Status#OUSTED} if the transaction was ousted and
+	 *             {@code restartIfOusted} is false. The handle is then reset but not freed: call {@link #renew()}
+	 *             or {@link #abort()}.
+	 */
+	public boolean unpark(boolean restartIfOusted) {
+		int rc = mdbx_txn_unpark(pointer(), restartIfOusted ? 1 : 0);
+		checkErrorCode(env, this, rc);
+		return rc == MDBX_RESULT_TRUE;
+	}
+
+	/** @return true if the transaction is currently parked */
+	public boolean isParked() {
+		return (getFlags() & MDBX_TXN_PARKED) != 0;
+	}
+
+	/** @return true if the transaction is parked and will unpark itself on the next data access */
+	public boolean isAutoUnpark() {
+		return (getFlags() & MDBX_TXN_AUTOUNPARK) != 0;
+	}
+
+	/** @return true if the transaction was parked and then ousted by a writer */
+	public boolean isOusted() {
+		return (getFlags() & MDBX_TXN_OUSTED) != 0;
+	}
+
+	/**
+	 * <p>
+	 * Move this read-only transaction to the most recent snapshot.
+	 * </p>
+	 * Cheaper than a {@link #reset()} / {@link #renew()} pair, and releases the old snapshot so a long-lived
+	 * reader stops holding back page reuse.
+	 *
+	 * @return true if the transaction moved to a newer snapshot, false if it was already reading the latest one
+	 */
+	public boolean refresh() {
+		int rc = mdbx_txn_refresh(pointer());
+		checkErrorCode(env, this, rc);
+		return rc == MDBX_SUCCESS;
+	}
+
 	public int releaseCursors() {
 		return mdbx_txn_release_all_cursors(pointer(), 0);
 	}
