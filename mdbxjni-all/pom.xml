@@ -28,17 +28,12 @@
 	<packaging>bundle</packaging>
 
 	<name>${project.artifactId}</name>
-	<description>An uber jar which contains all the mdbxjni platform libraries and dependencies</description>
+	<description>An uber jar which contains the mdbxjni Windows and Linux platform libraries and dependencies</description>
 
 	<dependencies>
 		<dependency>
 			<groupId>com.castortech.mdbxjni</groupId>
 			<artifactId>mdbxjni</artifactId>
-			<version>${project.parent.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>com.castortech.mdbxjni</groupId>
-			<artifactId>mdbxjni-osx64</artifactId>
 			<version>${project.parent.version}</version>
 		</dependency>
 		<dependency>
@@ -80,7 +75,6 @@
 						<Embed-Transitive>true</Embed-Transitive>
 						<Bundle-NativeCode>
 							META-INF/native/windows64/mdbx.dll;osname=Win32;processor=x86-64,
-							META-INF/native/osx64/libmdbx.dylib;osname=macosx;processor=x86-64,
 							META-INF/native/linux64/libmdbx.so;osname=Linux;processor=x86-64
 						</Bundle-NativeCode>
 					</instructions>
