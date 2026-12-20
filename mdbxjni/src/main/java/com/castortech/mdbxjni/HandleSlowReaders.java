@@ -74,8 +74,14 @@ public interface HandleSlowReaders {
 		 */
 		RETRY(0),
 		/**
-		 * (1) The reader's transaction was aborted asynchronously: libmdbx clears its slot right away. The reader
-		 * must not use, reset or abort that transaction afterwards.
+		 * (1) The reader's transaction was aborted asynchronously: libmdbx releases its snapshot right away (the
+		 * slot stays registered to the reader's process, with no snapshot). The reader must not use, reset or
+		 * abort that transaction afterwards.
+		 * <p>
+		 * So only give this answer for a reader whose owner will never touch its transaction again, typically a
+		 * reader in another process that is being stopped. Do not give it for a reader in this process: its
+		 * handle could then never be freed, and aborting it anyway trips a libmdbx assertion
+		 * ({@code ro_slot_clean}) in debug builds.
 		 */
 		READER_ABORTED(1),
 		/** (2) The reader's process was terminated: libmdbx fully releases its registration. */
