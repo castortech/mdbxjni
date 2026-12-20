@@ -4,6 +4,7 @@ import static com.castortech.mdbxjni.JNI.*;
 
 import static com.castortech.mdbxjni.Util.checkArgNotNull;
 import static com.castortech.mdbxjni.Util.checkErrorCode;
+import static com.castortech.mdbxjni.Util.fitKey;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +37,7 @@ public class SecondaryCursor extends Cursor {
 		try {
 			Value keyValue = keyBuffer != null ? new Value(keyBuffer) : new Value();
 			Value pkeyValue = pkeyBuffer != null ? new Value(pkeyBuffer) : new Value();
+			fitKey(env, keyValue);
 			if (log.isTraceEnabled())
 				log.trace("Calling sec cursor get op/de key/pkey/val for {}", this); //$NON-NLS-1$
 			int rc = mdbx_cursor_get(pointer(), keyValue, pkeyValue, op.getValue());

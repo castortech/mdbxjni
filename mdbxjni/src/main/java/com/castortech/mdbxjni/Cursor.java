@@ -21,6 +21,7 @@ package com.castortech.mdbxjni;
 import static com.castortech.mdbxjni.JNI.*;
 import static com.castortech.mdbxjni.Util.checkArgNotNull;
 import static com.castortech.mdbxjni.Util.checkErrorCode;
+import static com.castortech.mdbxjni.Util.fitKey;
 
 import java.lang.foreign.MemorySegment;
 import java.util.HashSet;
@@ -40,7 +41,7 @@ import com.castortech.mdbxjni.ffm.gen.mdbx_h;
  */
 public class Cursor extends NativeObject implements AutoCloseable {
 	private static final Logger log = LoggerFactory.getLogger(Cursor.class);
-	private final Env env;
+	final Env env;
 	private Transaction tx;
 	private Database db;
 
@@ -194,6 +195,7 @@ public class Cursor extends NativeObject implements AutoCloseable {
 		NativeBuffer keyBuffer = NativeBuffer.create(key);
 		try {
 			Value keyValue = new Value(keyBuffer);
+			fitKey(env, keyValue);
 			Value value = new Value();
 			if (log.isTraceEnabled())
 				log.trace("Calling cursor get op/key for {}", this); //$NON-NLS-1$
@@ -241,6 +243,7 @@ public class Cursor extends NativeObject implements AutoCloseable {
 		try {
 			Value keyValue = keyBuffer != null ? new Value(keyBuffer) : new Value();
 			Value valValue = valBuffer != null ? new Value(valBuffer) : new Value();
+			fitKey(env, keyValue);
 			if (log.isTraceEnabled())
 				log.trace("Calling cursor get op/key/val for {}", this); //$NON-NLS-1$
 			int rc = mdbx_cursor_get(pointer(), keyValue, valValue, op.getValue());
@@ -291,6 +294,7 @@ public class Cursor extends NativeObject implements AutoCloseable {
 		try {
 			Value keyValue = keyBuffer != null ? new Value(keyBuffer) : new Value();
 			Value valValue = valBuffer != null ? new Value(valBuffer) : new Value();
+			fitKey(env, keyValue);
 			if (log.isTraceEnabled())
 				log.trace("Calling cursor get op:{}/de key:{}/val:{} for {}", op, key, value, this); //$NON-NLS-1$
 			int rc = mdbx_cursor_get(pointer(), keyValue, valValue, op.getValue());
@@ -390,6 +394,7 @@ public class Cursor extends NativeObject implements AutoCloseable {
 	}
 
 	private byte[] put(Value keySlice, Value valueSlice, int flags) {
+		fitKey(env, keySlice);
 		boolean hasSec = db.getSecondaries() != null;
 		Set<Value> valueSlices = new HashSet<>();
 

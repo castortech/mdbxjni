@@ -19,10 +19,10 @@
 package com.castortech.mdbxjni;
 
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.helpers.MessageFormatter;
 
 import static com.castortech.mdbxjni.JNI.mdbx_strerror;
 import static com.castortech.mdbxjni.JNI.strlen;
@@ -87,6 +87,22 @@ class Util {
 		}
 	}
 
+	/**
+	 * Shorten a key that is longer than the environment maximum and keep that prefix.
+	 * A key that is absent still fails.
+	 */
+	public static void fitKey(final Env env, final Value key) {
+		long max = env.getMaxKeySize();
+		if (key.iov_base == 0 || max <= 0 || key.iov_len <= max) {
+			checkSize(env, key);
+			return;
+		}
+		byte[] full = key.toByteArray();
+		log.warn("Truncating key from {} bytes to max key size {}. Key: {}", full.length, max,
+				new String(full, StandardCharsets.UTF_8));
+		key.iov_len = max;
+	}
+
 	public static void checkArgNotNull(Object value, String name) {
 		if (value == null) {
 			throw new IllegalArgumentException("The " + name + " argument cannot be null");
@@ -104,6 +120,20 @@ class Util {
 	}
 
 	public static String format(String format, Object... params) {
-		return MessageFormatter.arrayFormat(format, params).getMessage();
+		if (format == null || params == null || params.length == 0) {
+			return format;
+		}
+		StringBuilder out = new StringBuilder(format.length() + 16);
+		int arg = 0;
+		for (int i = 0; i < format.length(); i++) {
+			if (arg < params.length && format.charAt(i) == '{' && i + 1 < format.length() && format.charAt(i + 1) == '}') {
+				out.append(params[arg++]);
+				i++;
+			}
+			else {
+				out.append(format.charAt(i));
+			}
+		}
+		return out.toString();
 	}
 }

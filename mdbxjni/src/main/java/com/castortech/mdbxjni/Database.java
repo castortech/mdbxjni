@@ -32,6 +32,7 @@ import static com.castortech.mdbxjni.JNI.*;
 import static com.castortech.mdbxjni.Util.checkArgNotNull;
 import static com.castortech.mdbxjni.Util.checkErrorCode;
 import static com.castortech.mdbxjni.Util.checkSize;
+import static com.castortech.mdbxjni.Util.fitKey;
 
 /**
  * Represents a database from libmdbx
@@ -283,6 +284,7 @@ public class Database extends NativeObject implements Closeable {
 		NativeBuffer keyBuffer = NativeBuffer.create(key);
 		try {
 			Value keyValue = new Value(keyBuffer);
+			fitKey(env, keyValue);
 			Value data = new Value();
 			MDBX_cache_result result = parallel
 					? mdbx_cache_get(tx.pointer(), pointer(), keyValue, data, entry)
@@ -373,6 +375,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/* package */byte[] get(Transaction tx, Value key) {
+		fitKey(env, key);
 		Value value = new Value();
 		if (log.isTraceEnabled())
 			log.trace("Calling db get for {}", this); //$NON-NLS-1$
@@ -385,6 +388,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/* package */EntryCount getEx(Transaction tx, Value key) {
+		fitKey(env, key);
 		Value value = new Value();
 		long[] valCnt = new long[1];
 
@@ -399,6 +403,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/* package */Entry getEqOrGE(Transaction tx, Value key) {
+		fitKey(env, key);
 		Value value = new Value();
 		if (log.isTraceEnabled())
 			log.trace("Calling db get eq or great for {}", this); //$NON-NLS-1$
@@ -612,7 +617,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	private byte[] put(Transaction tx, Value keySlice, Value valueSlice, int flags) {
-		checkSize(env, keySlice);
+		fitKey(env, keySlice);
 		if ((flags & MDBX_DUPSORT) != 0) {
 			checkSize(env, valueSlice);
 		}
@@ -657,7 +662,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	private byte[] put(Transaction tx, Value keySlice, Value value1Slice, Value value2Slice, int flags) {
-		checkSize(env, keySlice);
+		fitKey(env, keySlice);
 		if ((flags & MDBX_DUPSORT) != 0) {
 			checkSize(env, value1Slice);
 		}
@@ -747,7 +752,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	private byte[] replace(Transaction tx, Value keySlice, Value valueSlice, int flags) {
-		checkSize(env, keySlice);
+		fitKey(env, keySlice);
 		if ((flags & MDBX_DUPSORT) != 0) {
 			checkSize(env, valueSlice);
 		}
@@ -891,7 +896,7 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	private boolean delete(Transaction tx, Value keySlice, Value valueSlice) {
-		checkSize(env, keySlice);
+		fitKey(env, keySlice);
 
 		boolean hasSec = getSecondaries() != null;
 		Set<Value> valueSlices = new HashSet<>();
