@@ -62,15 +62,13 @@
 						<Export-Package>
 							com.castortech.mdbxjni*;version=${project.version},
 						</Export-Package>
-						<Import-Package>
-							org.iq80.leveldb;resolution:=optional
-						</Import-Package>
+						<Import-Package>!com.castortech.mdbxjni*,android.os;resolution:=optional,sun.reflect;resolution:=optional,*</Import-Package>
 						<DynamicImport-Package></DynamicImport-Package>
 						<Private-Package>!*</Private-Package>
-						<Implementation-Title>LevelDB JNI</Implementation-Title>
+						<Implementation-Title>MDBX FFM</Implementation-Title>
 						<Implementation-Version>${project.version}</Implementation-Version>
 						<Embed-Dependency>
-							*;groupId=com.castortech.mdbxjni;inline=META-INF/native/*,
+							*;groupId=com.castortech.mdbxjni;inline=true,
 						</Embed-Dependency>
 						<Embed-Transitive>true</Embed-Transitive>
 						<Bundle-NativeCode>
