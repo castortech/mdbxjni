@@ -242,6 +242,66 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Get a value using a caller-owned cache entry from a single thread.
+	 * Pass the same {@code entry} on later calls for the same key.
+	 *
+	 * @param tx
+	 *            transaction handle
+	 * @param key
+	 *            the key to search for
+	 * @param entry
+	 *            the cache entry for this key; the call updates it
+	 * @return the copied value and the cache status for this call; the value is null when the key is absent
+	 */
+	public CacheLookup getCached(Transaction tx, byte[] key, CacheEntry entry) {
+		return lookupCached(tx, key, entry, false);
+	}
+
+	/**
+	 * Get a value using a caller-owned cache entry from several threads.
+	 * Pass the same {@code entry} on later calls for the same key.
+	 * Use {@code MDBX_NOSTICKYTHREADS} when those calls come from different threads.
+	 *
+	 * @param tx
+	 *            transaction handle
+	 * @param key
+	 *            the key to search for
+	 * @param entry
+	 *            the cache entry for this key; the call updates it
+	 * @return the copied value and the cache status for this call; the value is null when the key is absent
+	 */
+	public CacheLookup getCachedParallel(Transaction tx, byte[] key, CacheEntry entry) {
+		return lookupCached(tx, key, entry, true);
+	}
+
+	@SuppressWarnings("nls")
+	private CacheLookup lookupCached(Transaction tx, byte[] key, CacheEntry entry, boolean parallel) {
+		checkArgNotNull(key, "key");
+		checkArgNotNull(tx, "tx");
+		checkArgNotNull(entry, "entry");
+		NativeBuffer keyBuffer = NativeBuffer.create(key);
+		try {
+			Value keyValue = new Value(keyBuffer);
+			Value data = new Value();
+			MDBX_cache_result result = parallel
+					? mdbx_cache_get(tx.pointer(), pointer(), keyValue, data, entry)
+					: mdbx_cache_get_SingleThreaded(tx.pointer(), pointer(), keyValue, data, entry);
+			CacheStatus status = CacheStatus.fromCode(result.status);
+			if (status == null) {
+				throw new IllegalStateException("Unknown cache status: " + result.status);
+			}
+			if (result.errcode == MDBX_NOTFOUND) {
+				return new CacheLookup(null, status);
+			}
+			checkErrorCode(env, tx, result.errcode);
+			return new CacheLookup(data.toByteArray(), status);
+		}
+		finally {
+			keyBuffer.delete();
+		}
+	}
+
 	@SuppressWarnings("nls")
 	public EntryCount getEx(Transaction tx, byte[] key) {
 		checkArgNotNull(key, "key");

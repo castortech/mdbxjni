@@ -1812,6 +1812,22 @@ public class JNI {
 
 	public static int MDBX_LAST_ADDED_ERRCODE;
 
+	public static int MDBX_CACHE_ERROR;
+
+	public static int MDBX_CACHE_BEHIND;
+
+	public static int MDBX_CACHE_UNABLE;
+
+	public static int MDBX_CACHE_RACE;
+
+	public static int MDBX_CACHE_DIRTY;
+
+	public static int MDBX_CACHE_HIT;
+
+	public static int MDBX_CACHE_CONFIRMED;
+
+	public static int MDBX_CACHE_REFRESHED;
+
 //
 //	public static class MiGeo {
 //
