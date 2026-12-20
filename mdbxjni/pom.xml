@@ -173,7 +173,7 @@
 						</goals>
 						<configuration>
 							<instructions>
-									<Import-Package>!com.castortech.mdbxjni*,sun.reflect;resolution:=optional,*</Import-Package>
+									<Import-Package>!com.castortech.mdbxjni*,android.os;resolution:=optional,sun.reflect;resolution:=optional,*</Import-Package>
 							</instructions>
 						</configuration>
 					</execution>
