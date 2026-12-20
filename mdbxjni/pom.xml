@@ -116,6 +116,29 @@
 				</configuration>
 			</plugin>
 
+			<!-- The FFM bridge and its jextract bindings are regular source roots, so the compiler,
+				 the sources jar and the javadoc all see them. -->
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>build-helper-maven-plugin</artifactId>
+				<version>3.6.1</version>
+				<executions>
+					<execution>
+						<id>add-ffm-sources</id>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>add-source</goal>
+						</goals>
+						<configuration>
+							<sources>
+								<source>${project.basedir}/src/ffm/java</source>
+								<source>${project.basedir}/src/ffm/generated</source>
+							</sources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -127,11 +150,6 @@
 						<id>default-compile</id>
 						<configuration>
 							<release>25</release>
-							<compileSourceRoots>
-								<compileSourceRoot>${project.basedir}/src/main/java</compileSourceRoot>
-								<compileSourceRoot>${project.basedir}/src/ffm/java</compileSourceRoot>
-								<compileSourceRoot>${project.basedir}/src/ffm/generated</compileSourceRoot>
-							</compileSourceRoots>
 						</configuration>
 					</execution>
 					<execution>
