@@ -90,25 +90,21 @@ public class FfmUpcallTest {
 		Path dir = Files.createTempDirectory("mdbx-ffm-log");
 		Path db = dir.resolve("log.mdbx");
 		try (Arena arena = Arena.ofConfined()) {
-			MemorySegment buffer = arena.allocate(512);
+			// Global: mdbx_setup_debug_nofmt takes a NULL logger as "do not change", so libmdbx keeps this one, and
+			// calling it after its arena is closed crashes the JVM.
+			MemorySegment buffer = Arena.global().allocate(512);
 			MethodHandle logHandle = MethodHandles.lookup().findVirtual(LogSink.class, "accept",
 					MethodType.methodType(void.class, int.class, MemorySegment.class, int.class, MemorySegment.class, int.class))
 					.bindTo(new LogSink(messages));
 			FunctionDescriptor logDesc = FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
 					ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT);
-			MemorySegment logger = Linker.nativeLinker().upcallStub(logHandle, logDesc, arena);
+			MemorySegment logger = Linker.nativeLinker().upcallStub(logHandle, logDesc, Arena.global());
 			int installed = mdbx_h.mdbx_setup_debug_nofmt(mdbx_h.MDBX_LOG_NOTICE(), mdbx_h.MDBX_DBG_DONTCHANGE(),
 					logger, buffer, buffer.byteSize());
 			assertTrue(installed >= 0);
-			try {
-				MemorySegment env = open(arena, db);
-				Mdbx.check(mdbx_h.mdbx_env_close_ex(env, false));
-				assertFalse(messages.isEmpty());
-			}
-			finally {
-				mdbx_h.mdbx_setup_debug_nofmt(mdbx_h.MDBX_LOG_NOTICE(), mdbx_h.MDBX_DBG_DONTCHANGE(),
-						MemorySegment.NULL, MemorySegment.NULL, 0);
-			}
+			MemorySegment env = open(arena, db);
+			Mdbx.check(mdbx_h.mdbx_env_close_ex(env, false));
+			assertFalse(messages.isEmpty());
 		}
 		finally {
 			Mdbx.deleteTree(dir);
