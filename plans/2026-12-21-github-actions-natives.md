@@ -107,5 +107,10 @@ In progress on branch `ci/natives`.
   key and no upload: 21 files, all signatures valid. The job itself has not run on GitHub.
   It was turned on on 2026-12-21; the first release through it is 0.14.4-3.
 - The draft release takes its notes from `changelog.md`.
+- `InsertTest` took 1 to 9 minutes, almost all of it waiting for the disk on 30,000 durable commits, half of them a warm-up.
+  It is now three classes (`InsertTest`, `InsertReadTest`, `InsertResizeTest`) with 200 commits per test instead of 1000,
+  no warm-up, and a small file that grows up to the same value sizes. The tests now check what they wrote; most did not.
+  For timing, `TestRunner` or `-Dtiming=true` keeps the 1000 commits, the warm-up and the 2 GB map. With that the core
+  and insert tests fit in one job per system, so a run needs two Mac test machines instead of four.
 - GitHub sometimes has no Apple silicon machine free and fails that job after 15 minutes without running it. "Re-run
   failed jobs" continues the run, also for a release.
