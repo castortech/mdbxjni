@@ -68,7 +68,6 @@ files in `src/legal`.
 ## Still open
 
 - Which version to move to: `v0.14.5` (stable) or `v0.15.1`, once they are out. It does not hold up the steps above.
-- Turning on the Central upload from GitHub. The job exists but is off; see "Central upload from GitHub".
 - Linux on ARM. Not included; `MdbxLibrary` does not look at the processor type today.
 
 ## Central upload from GitHub
@@ -77,10 +76,12 @@ The `central` job runs on a `v*` tag after the tests, the jar checks and the dra
 the same run and uploads. Publishing on the Portal stays a manual step (`autoPublish=false`). To turn it on, in the
 settings of `castortech/mdbxjni`:
 
-1. Create the environment `maven-central`, with a required reviewer and only `v*` tags allowed.
+1. Settings > Environments: create `maven-central`, with a required reviewer (it has its own save button) and only `v*`
+   tags allowed.
 2. Add these secrets to that environment, not to the repository: `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (the Portal
    token), `MAVEN_GPG_KEY` (the armored secret key) and `MAVEN_GPG_PASSPHRASE`.
-3. Add the repository variable `CENTRAL_UPLOAD` with the value `true`.
+3. Settings > Secrets and variables > Actions > Variables: add the *repository* variable `CENTRAL_UPLOAD` with the value
+   `true`. A variable of the environment does not work: GitHub reads it only after it has decided to run the job.
 
 The environment comes first: GitHub creates a missing one without any protection. Until step 3 the job is skipped, and
 `central-upload.sh` does the same from the PC.
@@ -104,3 +105,7 @@ In progress on branch `ci/natives`.
   release and the new upload script have not been run.
 - Added the `central` job, off for now. Its Maven command was rehearsed on Windows as version 0.14.4-3 with a throwaway
   key and no upload: 21 files, all signatures valid. The job itself has not run on GitHub.
+  It was turned on on 2026-12-21; the first release through it is 0.14.4-3.
+- The draft release takes its notes from `changelog.md`.
+- GitHub sometimes has no Apple silicon machine free and fails that job after 15 minutes without running it. "Re-run
+  failed jobs" continues the run, also for a release.

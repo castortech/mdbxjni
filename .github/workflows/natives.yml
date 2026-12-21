@@ -232,6 +232,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: jars
@@ -245,12 +248,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The notes are the part of the changelog for this version.
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on=($2==v);next} on' changelog.md > notes.md
+          grep -q . notes.md || { echo "::error::changelog.md has nothing for $GITHUB_REF_NAME"; exit 1; }
           cd files
           rm -f *-tests.jar
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "MDBX FFM ${GITHUB_REF_NAME#v}" --notes "Draft made by the natives workflow. Add the release notes."
+            --title "MDBX FFM ${GITHUB_REF_NAME#v}" --notes-file ../notes.md
 
   # Signs the jars and uploads them to the Central Portal, where they wait until somebody presses Publish.
   # Off until the repository variable CENTRAL_UPLOAD is "true". The secrets belong to the environment "maven-central",

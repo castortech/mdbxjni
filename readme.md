@@ -10,7 +10,7 @@ build: the jars contain Java classes and the unmodified libmdbx shared library.
 
 - Java 25 or later.
 - Windows on x86-64, Linux on x86-64 with glibc 2.28 or later (RHEL 8, Debian 10, Ubuntu 20.04), or macOS 13 or later on
-  Intel or Apple silicon. Release `0.14.4-2` has no macOS library, and its Linux library needs glibc 2.38.
+  Intel or Apple silicon. Release `0.14.4-2` had no macOS library, and its Linux library needed glibc 2.38.
 - `--enable-native-access=ALL-UNNAMED` on the `java` command line. Java warns when it is missing, and a future Java
   release will refuse the native calls without it.
 
@@ -22,7 +22,7 @@ From Maven Central:
 <dependency>
   <groupId>com.castortech.mdbx</groupId>
   <artifactId>mdbx-ffm-all</artifactId>
-  <version>0.14.4-2</version>
+  <version>0.14.4-3</version>
 </dependency>
 ```
 
