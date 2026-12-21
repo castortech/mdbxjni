@@ -53,7 +53,7 @@ artifact), so the free Portal applies.
 ## Your setup (only you can do it)
 
 1. **Done 2026-12-20.** Sign up at central.sonatype.com.
-2. **Pending on the Portal.** Add the namespace `com.castortech` and verify it with the DNS TXT record on
+2. **Done, verified 2026-12-21.** Add the namespace `com.castortech` and verify it with the DNS TXT record on
    `castortech.com` (DNS is hosted at Dyn; the record is live there since 2026-12-20).
 3. **Done 2026-12-20.** GPG release key, `Alain Picard <picard@castortech.com>`, RSA 4096, main key only, no expiry:
    `C1C5A6C1E1D5C7525C8DB117C20746CC0F4E5344`. Its public half is on `keyserver.ubuntu.com`.
@@ -67,8 +67,8 @@ packages they import stay the same.
 
 ## Outcome
 
-Done as planned, plus four fixes the dry run turned up. Nothing was uploaded; the namespace
-verification above is still open.
+Done as planned, plus four fixes the dry run turned up. Nothing was uploaded in
+the dry run.
 
 Done:
 - Coordinates renamed in the six poms (group `com.castortech.mdbx`, artifacts `mdbx-ffm*`), version
@@ -119,8 +119,9 @@ upload (it waits for manual publishing, so it can be dropped on the Portal).
 
 ## Release steps (once your setup is done)
 
-1. Set the release version in the six poms (`0.14.4-2`), commit, tag `v0.14.4-2`.
+1. Set the release version in the six poms (`0.14.4-2`) and commit.
 2. With your key exported to `MAVEN_GPG_KEY` and its passphrase in `MAVEN_GPG_PASSPHRASE`:
    `mvn clean deploy -P central -Dmaven.test.skip=true -Dgpg.signer=bc`.
 3. Check the deployment at https://central.sonatype.com/publishing/deployments and press Publish.
+   Then tag the commit `v0.14.4-2`.
 4. Set the next `-SNAPSHOT` version and commit.
