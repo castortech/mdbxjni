@@ -22,7 +22,7 @@
 
 	<groupId>com.castortech.mdbx</groupId>
 	<artifactId>mdbx-ffm-project</artifactId>
-	<version>0.14.4-3</version>
+	<version>0.14.4-4-SNAPSHOT</version>
 	<packaging>pom</packaging>
 
 	<name>${project.groupId}:${project.artifactId}</name>

@@ -88,7 +88,7 @@ The environment comes first: GitHub creates a missing one without any protection
 
 ## Outcome
 
-In progress on branch `ci/natives`.
+Done, and merged into `ffm`. The first release through it is 0.14.4-3 (2026-12-21).
 
 - `castortech/libmdbx` holds a full copy of the libmdbx repository. `natives.yml` builds the commit in
   `.github/libmdbx.env` for Windows x64, Linux x64 (glibc 2.28) and macOS (Intel and Apple silicon).
@@ -101,11 +101,10 @@ In progress on branch `ci/natives`.
 - Run 3 (50837342824) passed everything: all 8 test jobs, the jars check, and the `all` jar on Windows, Ubuntu 22.04 and
   both kinds of Mac.
 - Added the macOS jar, `all` with three natives, the `jars` check, the `smoke` test of the finished `all` jar, the draft
-  release for `v*` tags, and `central-upload.sh`, which uses the natives from GitHub. The tag
-  release and the new upload script have not been run.
+  release for `v*` tags, and `central-upload.sh`, which uses the natives from GitHub. The new
+  upload script has not been run.
 - Added the `central` job, off for now. Its Maven command was rehearsed on Windows as version 0.14.4-3 with a throwaway
-  key and no upload: 21 files, all signatures valid. The job itself has not run on GitHub.
-  It was turned on on 2026-12-21; the first release through it is 0.14.4-3.
+  key and no upload: 21 files, all signatures valid. It was turned on on 2026-12-21.
 - The draft release takes its notes from `changelog.md`.
 - `InsertTest` took 1 to 9 minutes, almost all of it waiting for the disk on 30,000 durable commits, half of them a warm-up.
   It is now three classes (`InsertTest`, `InsertReadTest`, `InsertResizeTest`) with 200 commits per test instead of 1000,
@@ -115,3 +114,7 @@ In progress on branch `ci/natives`.
 - The macOS library is built on an Intel Mac, for both processor types. Only the tests need Apple silicon.
 - GitHub sometimes has no Apple silicon machine free and fails that job after 15 minutes without running it. "Re-run
   failed jobs" continues the run, also for a release.
+- Release 0.14.4-3, run 50858621116 on tag `v0.14.4-3` (`6dbbbea`): the Apple silicon jobs needed two restarts for lack of
+  a machine. The `central` job then signed and uploaded, and Central validated it. After publishing, from Maven Central:
+  20 of 20 signatures valid, the natives identical to those GitHub built, and the `all` jar runs on Windows from an empty
+  local repository.
