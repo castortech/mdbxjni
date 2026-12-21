@@ -38,7 +38,7 @@ public class DatabaseTest {
 	public void before() throws Exception {
 		String path = tmp.newFolder().getCanonicalPath();
 		env = new Env();
-		env.setMapSize(16 * 4096);
+		env.setMapSize(16 * 16384); // 16 pages, also on Apple silicon
 		env.open(path);
 		ivProvider = new IvProvider(new File("ivs.dat"));
 		secretProvider = new SecretProvider();

@@ -136,13 +136,16 @@ jobs:
           name: native-${{ runner.os == 'Windows' && 'windows64' || runner.os == 'macOS' && 'osx64' || 'linux64' }}
           path: native
       - name: Test
+        timeout-minutes: 25
         env:
           TESTS: ${{ matrix.tests }}
         run: |
+          # On Windows the default temporary folder is on a much slower disk.
+          if [ "$RUNNER_OS" = Windows ]; then export TMP="$RUNNER_TEMP" TEMP="$RUNNER_TEMP"; fi
           mvn -B -ntp test -pl mdbxjni "-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false \
             -Dsurefire.timeout=1200 "-Dmdbx.lib.dir=$GITHUB_WORKSPACE/native"
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: always()
         with:
           name: reports-${{ matrix.runner }}-${{ matrix.group }}
           path: |

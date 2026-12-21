@@ -12,10 +12,11 @@ import java.nio.file.Path;
 
 import org.junit.Test;
 
+import com.castortech.mdbxjni.Setup;
 import com.castortech.mdbxjni.ffm.gen.mdbx_h;
 
 /**
- * Sets geometry and the named-database limit, then opens with the Windows path.
+ * Sets geometry and the named-database limit, then opens the environment.
  */
 public class FfmEnvConfigTest {
 	private static final long UPPER = 64L * 1024 * 1024;
@@ -39,7 +40,9 @@ public class FfmEnvConfigTest {
 				Mdbx.check(mdbx_h.mdbx_env_set_geometry(env, -1, -1, UPPER, -1, -1, -1));
 				Mdbx.check(mdbx_h.mdbx_env_set_option(env, mdbx_h.MDBX_opt_max_db(), 4));
 				Mdbx.check(mdbx_h.mdbx_env_set_option(env, mdbx_h.MDBX_opt_max_readers(), 126));
-				Mdbx.check(mdbx_h.mdbx_env_openW(env, Mdbx.wide(arena, db.toString()), mdbx_h.MDBX_NOSUBDIR(), (short)0644));
+				Mdbx.check(Setup.isWindows()
+						? mdbx_h.mdbx_env_openW(env, Mdbx.wide(arena, db.toString()), mdbx_h.MDBX_NOSUBDIR(), (short)0644)
+						: mdbx_h.mdbx_env_open(env, Mdbx.utf8(arena, db.toString()), mdbx_h.MDBX_NOSUBDIR(), (short)0644));
 				Mdbx.check(mdbx_h.mdbx_env_set_flags(env, mdbx_h.MDBX_NOMEMINIT(), true));
 
 				int flags = readInt(arena, env);

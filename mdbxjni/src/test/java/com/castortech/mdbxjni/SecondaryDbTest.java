@@ -151,7 +151,9 @@ public class SecondaryDbTest {
 	public void testMaxKeySize() throws Exception {
 		String path = tmp.newFolder().getCanonicalPath();
 		try (Env env = new Env()) {
-			env.open(path);
+			EnvConfig config = new EnvConfig();
+			config.setPageSize(4096); // the default is the page size of the system
+			env.open(path, config);
 			assertThat(env.getMaxKeySize(), is(1980L));
 		}
 	}

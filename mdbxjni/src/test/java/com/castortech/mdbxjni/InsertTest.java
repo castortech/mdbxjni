@@ -99,6 +99,8 @@ public class InsertTest {
 
 		envConfig.setMapSize(2000L * 1024 * 1024);	//2gb
 		envConfig.setMapGrowth(1000L * 1024 * 1024);	//1gb
+		// The default limit depends on the RAM of the machine; longSequential_Resize writes 5gb.
+		envConfig.setMapUpper(16L * 1024 * 1024 * 1024);
 		envConfig.setPageSize(pageSize);
 
 		//nosync

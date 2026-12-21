@@ -50,7 +50,7 @@ public class NativeLayoutTest {
 		structs.put("MDBX_canary", MDBX_canary.layout());
 		structs.put("MDBX_chk_histogram", MDBX_chk_histogram.layout());
 		structs.put("MDBX_commit_latency", MDBX_commit_latency.layout());
-		structs.put("MDBX_defrag_result", MDBX_defrag_result.layout());
+		structs.put("MDBX_defrag_result", DefragLayout.LAYOUT);
 		structs.put("MDBX_envinfo", MDBX_envinfo.layout());
 		structs.put("MDBX_gc_info", MDBX_gc_info.layout());
 		structs.put("MDBX_stat", MDBX_stat.layout());
@@ -141,12 +141,16 @@ public class NativeLayoutTest {
 				continue;
 			}
 			String name = line.substring(prefix.length()).trim();
-			// The wide character variants exist on Windows only.
-			if ((Setup.isWindows() || !name.endsWith("W")) && SymbolLookup.loaderLookup().find(name).isEmpty()) {
+			if ((Setup.isWindows() || !isWindowsOnly(name)) && SymbolLookup.loaderLookup().find(name).isEmpty()) {
 				missing.add(name);
 			}
 		}
 		assertEquals(List.of(), missing);
+	}
+
+	/** The wide character variants and the console code page calls exist on Windows only. */
+	static boolean isWindowsOnly(String function) {
+		return function.endsWith("W") || function.endsWith("_ANSI2OEM");
 	}
 
 	/** Prints the struct part of layout.c, to be updated when the bindings are generated again. */

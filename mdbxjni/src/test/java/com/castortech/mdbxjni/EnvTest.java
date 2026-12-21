@@ -225,7 +225,9 @@ public class EnvTest {
 	public void testMaxKeySize() throws Exception {
 		String path = tmp.newFolder().getCanonicalPath();
 		try (Env env = new Env()) {
-			env.open(path);
+			EnvConfig config = new EnvConfig();
+			config.setPageSize(4096); // the default is the page size of the system
+			env.open(path, config);
 			assertThat(env.getMaxKeySize(), is(1980L));
 		}
 	}
@@ -234,7 +236,9 @@ public class EnvTest {
 	public void testSetupDebug() throws Exception {
 		String path = tmp.newFolder().getCanonicalPath();
 		try (Env env = new Env()) {
-			env.open(path);
+			EnvConfig config = new EnvConfig();
+			config.setPageSize(4096); // the default is the page size of the system
+			env.open(path, config);
 			DebugState debugState = env.setupDebug(MdbxLogLevel.TRACE, MDBX_DBG_AUDIT | MDBX_DBG_ASSERT);
 			System.out.println("DebugState:" + debugState);
 			assertThat(env.getMaxKeySize(), is(1980L));

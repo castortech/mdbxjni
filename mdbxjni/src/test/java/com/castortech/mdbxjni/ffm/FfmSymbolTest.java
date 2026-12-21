@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import com.castortech.mdbxjni.Env;
+import com.castortech.mdbxjni.Setup;
 import com.castortech.mdbxjni.ffm.gen.mdbx_h;
 
 /**
@@ -19,7 +20,8 @@ public class FfmSymbolTest {
 	public void functionsResolve() throws Exception {
 		int resolved = 0;
 		for (Class<?> nested : mdbx_h.class.getDeclaredClasses()) {
-			if (!nested.getSimpleName().startsWith("mdbx_")) {
+			String name = nested.getSimpleName();
+			if (!name.startsWith("mdbx_") || !Setup.isWindows() && NativeLayoutTest.isWindowsOnly(name)) {
 				continue;
 			}
 			Class.forName(nested.getName(), true, nested.getClassLoader());
