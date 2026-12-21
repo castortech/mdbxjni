@@ -23,4 +23,5 @@ Records written while a secondary database is closed are not in it when it is op
 ## Outcome
 
 `ImplicitTransactionTest` has 7 tests. Before the fix 5 of them failed; two were guards that passed already. After it,
-the 66 tests of the core pass on Windows (all but the slow `InsertTest`). Linux was not run.
+the 66 tests of the core pass on Windows, and so do the 15 of the slow `InsertTest`, run after the merge into `ffm`.
+Linux was not run.
