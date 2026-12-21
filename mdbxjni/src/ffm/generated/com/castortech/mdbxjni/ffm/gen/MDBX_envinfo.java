@@ -134,7 +134,7 @@ public class MDBX_envinfo {
             mdbx_h.C_LONG_LONG.withName("current"),
             mdbx_h.C_LONG_LONG.withName("shrink"),
             mdbx_h.C_LONG_LONG.withName("grow")
-        ).withName("$anon$2877:3");
+        ).withName("$anon$2966:3");
 
         /**
          * The layout of this struct
@@ -1221,7 +1221,7 @@ public class MDBX_envinfo {
         private static final GroupLayout $LAYOUT = MemoryLayout.structLayout(
             MDBX_envinfo.mi_bootid.current.layout().withName("current"),
             MemoryLayout.sequenceLayout(3, MDBX_envinfo.mi_bootid.current.layout()).withName("meta")
-        ).withName("$anon$2907:3");
+        ).withName("$anon$2996:3");
 
         /**
          * The layout of this struct
@@ -1247,7 +1247,7 @@ public class MDBX_envinfo {
             private static final GroupLayout $LAYOUT = MemoryLayout.structLayout(
                 mdbx_h.C_LONG_LONG.withName("x"),
                 mdbx_h.C_LONG_LONG.withName("y")
-            ).withName("$anon$2908:5");
+            ).withName("$anon$2997:5");
 
             /**
              * The layout of this struct
@@ -1959,7 +1959,7 @@ public class MDBX_envinfo {
             mdbx_h.C_LONG_LONG.withName("mincore"),
             mdbx_h.C_LONG_LONG.withName("msync"),
             mdbx_h.C_LONG_LONG.withName("fsync")
-        ).withName("$anon$2936:3");
+        ).withName("$anon$3025:3");
 
         /**
          * The layout of this struct
@@ -2654,7 +2654,7 @@ public class MDBX_envinfo {
         private static final GroupLayout $LAYOUT = MemoryLayout.structLayout(
             mdbx_h.C_LONG_LONG.withName("x"),
             mdbx_h.C_LONG_LONG.withName("y")
-        ).withName("$anon$2954:3");
+        ).withName("$anon$3043:3");
 
         /**
          * The layout of this struct

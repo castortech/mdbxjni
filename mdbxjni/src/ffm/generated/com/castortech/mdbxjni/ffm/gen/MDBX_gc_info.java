@@ -247,7 +247,7 @@ public class MDBX_gc_info {
             mdbx_h.C_LONG_LONG.withName("pages"),
             MDBX_chk_histogram.layout().withName("span_histogram"),
             MDBX_chk_histogram.layout().withName("pgno_distribution")
-        ).withName("$anon$7451:3");
+        ).withName("$anon$7856:3");
 
         /**
          * The layout of this struct

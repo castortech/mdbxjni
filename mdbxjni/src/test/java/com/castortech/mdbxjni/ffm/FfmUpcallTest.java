@@ -103,6 +103,12 @@ public class FfmUpcallTest {
 					logger, buffer, buffer.byteSize());
 			assertTrue(installed >= 0);
 			MemorySegment env = open(arena, db);
+			// Opening logs nothing at this level since libmdbx 0.14.5, but growing the file does.
+			MemorySegment txn = begin(arena, env);
+			MemorySegment dbiSlot = Mdbx.outInt(arena);
+			Mdbx.check(mdbx_h.mdbx_dbi_open(txn, MemorySegment.NULL, 0, dbiSlot));
+			put(arena, txn, Mdbx.readInt(dbiSlot), "big", "x".repeat(500_000));
+			Mdbx.check(mdbx_h.mdbx_txn_commit_ex(txn, MemorySegment.NULL));
 			Mdbx.check(mdbx_h.mdbx_env_close_ex(env, false));
 			assertFalse(messages.isEmpty());
 		}

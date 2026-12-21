@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.14.5-1 (not released)
+
+**Update all programs that open the same database together,** also the libmdbx tools. The lock file has a new format, and
+while one version has a database open, the other one gets `MDBX_VERSION_MISMATCH`. The database file has the same format.
+
+### Fixed
+
+libmdbx fixed several bugs in tables with duplicate values (`DUPSORT`). The releases 0.14.4-1 to 0.14.4-3 have them:
+
+- A cursor is on a value, another call or cursor adds a value to the same key, and the cursor then deletes. This damaged the
+  database.
+- After the last value of a key was deleted through a cursor, a second delete removed all values of the next key, or
+  crashed Java.
+
+A cursor that finds a value and deletes it, with nothing in between, was not affected in our tests.
+
+### New
+
+- `EnvOptions`: `OPT_SHRINK_RETRY_PERIOD`, `OPT_SPLIT_RESERVE` and `OPT_PRESYNC_THRESHOLD`.
+- `DebugFlags.ERR` logs the errors that libmdbx functions return.
+
 ## 0.14.4-3 (2026-12-21)
 
 The native libraries are now built on GitHub for each release, and every release is tested on Windows, Linux and macOS.

@@ -12,7 +12,9 @@ param(
 $ErrorActionPreference = "Stop"
 
 $Sdk = "C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0"
-$Msvc = "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.42.34433\include"
+# The newest compiler of Visual Studio 2022, whichever edition.
+$Msvc = Get-ChildItem "C:\Program Files*\Microsoft Visual Studio\2022\*\VC\Tools\MSVC\*\include" -Directory |
+    Sort-Object { [version]$_.Parent.Name } | Select-Object -Last 1 -ExpandProperty FullName
 $Header = Join-Path $MdbxHome "mdbx.h"
 $Includes = Join-Path $PSScriptRoot "mdbx.includes"
 $Output = Join-Path $PSScriptRoot "generated"

@@ -80,6 +80,11 @@ public enum DebugFlags {
 	DONT_UPGRADE(MDBX_DBG_DONT_UPGRADE),
 
 	/**
+	 * Log the errors that the libmdbx functions return
+	 */
+	ERR(MDBX_DBG_ERR),
+
+	/**
 	 * or mdbx_setup_debug() only: Don't change current settings
 	 */
 	DONT_CHANGE(MDBX_DBG_DONTCHANGE),

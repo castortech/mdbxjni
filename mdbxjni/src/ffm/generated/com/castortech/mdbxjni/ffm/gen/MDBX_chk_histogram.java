@@ -246,7 +246,7 @@ public class MDBX_chk_histogram {
             mdbx_h.C_LONG_LONG.withName("end"),
             mdbx_h.C_LONG_LONG.withName("amount"),
             mdbx_h.C_LONG_LONG.withName("count")
-        ).withName("$anon$7243:3");
+        ).withName("$anon$7644:3");
 
         /**
          * The layout of this struct

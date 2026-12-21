@@ -1221,6 +1221,38 @@ public class JNI {
 
 	public static int MDBX_opt_subpage_reserve_limit;
 
+	/**
+	 * Sets the space that is kept free when a page is split along its edge, in 1/65536 of the page size.
+	 *
+	 * Keys that are inserted in order fill the pages completely. That gives the smallest file, but later inserts
+	 * between those keys have to split almost every page. Keeping some space free makes these inserts cheaper.
+	 *
+	 * min 0, max 50% (32768), default = 0
+	 */
+
+	public static int MDBX_opt_split_reserve;
+
+	/**
+	 * Sets the amount of unsynced data, in bytes, above which mdbx_env_sync_ex() and mdbx_env_sync_poll() write most
+	 * of it to disk before they take the write lock. This shortens the time that the lock is held.
+	 *
+	 * min 1, max 2147483648 (2 GiB), default = 256 KiB
+	 */
+
+	public static int MDBX_opt_presync_threshold;
+
+	/**
+	 * Sets the minimal time between attempts to shrink the database file, in 1/65536 of a second.
+	 *
+	 * A file cannot always be shrunk right away, for example on Windows while another process has it mapped. The
+	 * attempt is then repeated by a later commit, but not more often than this. Zero means at every commit. Applies
+	 * to the current process only.
+	 *
+	 * min 0, default = 5 seconds (327680)
+	 */
+
+	public static int MDBX_opt_shrink_retry_period;
+
 	//====================================================//
 	// MDBX warmup options (MDBX_warmup_flags_t)
 	//====================================================//
@@ -1504,6 +1536,10 @@ public class JNI {
    */
 
 	public static int MDBX_DBG_DONT_UPGRADE;
+
+	/** Log the errors that the libmdbx functions return */
+
+	public static int MDBX_DBG_ERR;
 
 	/** for mdbx_setup_debug() only: Don't change current settings */
 
