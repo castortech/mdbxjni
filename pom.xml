@@ -349,6 +349,7 @@
 				<central.skipUpload>false</central.skipUpload>
 			</properties>
 			<modules>
+				<module>mdbxjni-osx64</module>
 				<module>mdbxjni-linux64</module>
 				<module>mdbxjni-win64</module>
 				<module>mdbxjni-all</module>

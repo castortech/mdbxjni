@@ -27,7 +27,7 @@
 	<artifactId>mdbx-ffm-osx64</artifactId>
 
 	<name>${project.artifactId}</name>
-	<description>MDBX FFM: the libmdbx native library for macOS x86-64 (libmdbx.dylib).</description>
+	<description>MDBX FFM: the libmdbx native library for macOS 13 and later, on Intel and Apple silicon (libmdbx.dylib).</description>
 
 	<properties>
 		<!-- Folder with the native library. -Dmdbx.native.dir=... takes it from elsewhere. -->
@@ -93,4 +93,43 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- Maven Central needs -sources and -javadoc jars; this artifact has neither, so ship the placeholder README. -->
+		<profile>
+			<id>central</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-jar-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>placeholder-sources</id>
+								<phase>package</phase>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<classifier>sources</classifier>
+									<classesDirectory>${project.basedir}/../src/placeholder</classesDirectory>
+								</configuration>
+							</execution>
+							<execution>
+								<id>placeholder-javadoc</id>
+								<phase>package</phase>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<classifier>javadoc</classifier>
+									<classesDirectory>${project.basedir}/../src/placeholder</classesDirectory>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

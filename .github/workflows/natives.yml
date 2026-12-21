@@ -1,10 +1,12 @@
-# Builds libmdbx and its tools for each system from the commit in .github/libmdbx.env, then runs the Java tests with
-# them. See plans/2026-12-21-github-actions-natives.md.
+# Builds libmdbx and its tools for each system from the commit in .github/libmdbx.env, runs the Java tests with them,
+# builds all jars and tries the finished all-in-one jar. A v* tag also makes a draft release with the jars and tools.
+# See plans/2026-12-21-github-actions-natives.md.
 name: natives
 
 on:
   push:
     branches: [ffm, 'ci/**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -102,10 +104,12 @@ jobs:
           name: native-${{ matrix.system }}
           path: native
           if-no-files-found: error
+      # A zip of our own: the one that upload-artifact makes loses the execute permission.
+      - run: cd tools && cmake -E tar cf "../libmdbx-tools-${{ matrix.system }}.zip" --format=zip -- *
       - uses: actions/upload-artifact@v7
         with:
           name: tools-${{ matrix.system }}
-          path: tools
+          path: libmdbx-tools-${{ matrix.system }}.zip
           if-no-files-found: error
 
   test:
@@ -151,3 +155,96 @@ jobs:
           path: |
             mdbxjni/target/surefire-reports
             mdbxjni/target/hs_err*
+
+  jars:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: native
+          merge-multiple: true
+      - name: The tag must be the version in the pom
+        if: github.ref_type == 'tag'
+        run: '[ "$GITHUB_REF_NAME" = "v$(sed -n "s|^\t<version>\(.*\)</version>|\1|p" pom.xml | head -1)" ]'
+      - name: Build all jars
+        run: |
+          mvn -B -ntp package -P win64,linux64,osx64,all -Dmaven.test.skip=true "-Dmdbx.native.dir=$GITHUB_WORKSPACE/native"
+          mkdir jars lib
+          cp mdbxjni*/target/mdbx-ffm*.jar jars/
+          mvn -B -ntp dependency:copy-dependencies -pl mdbxjni -DincludeScope=runtime "-DoutputDirectory=$GITHUB_WORKSPACE/lib"
+          ls -l jars lib
+      - run: python3 .github/check-jars.py jars native
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jars
+          path: jars
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lib
+          path: lib
+
+  smoke:
+    name: all jar on ${{ matrix.runner }}
+    needs: jars
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ubuntu 22.04 has glibc 2.35: older than the machine our natives used to be built on.
+        runner: [windows-2022, ubuntu-22.04, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: jars
+      - uses: actions/download-artifact@v8
+        with:
+          name: lib
+          path: lib
+      - run: |
+          rm -f lib/mdbx-ffm*.jar
+          cp "$(ls jars/mdbx-ffm-all-*.jar | grep -vE -- '-(sources|javadoc|tests)\.jar$')" lib/
+          java --enable-native-access=ALL-UNNAMED -cp 'lib/*' .github/Smoke.java
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, jars, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jars
+          path: files
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tools-*
+          path: files
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          rm -f *-tests.jar
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "MDBX FFM ${GITHUB_REF_NAME#v}" --notes "Draft made by the natives workflow. Add the release notes."

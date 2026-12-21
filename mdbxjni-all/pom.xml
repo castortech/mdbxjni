@@ -28,9 +28,9 @@
 	<packaging>bundle</packaging>
 
 	<name>${project.artifactId}</name>
-	<description>MDBX FFM in one jar: the Java classes plus the libmdbx natives for Windows and Linux x86-64.</description>
+	<description>MDBX FFM in one jar: the Java classes plus the libmdbx natives for Windows, Linux and macOS.</description>
 
-	<!-- The core classes and both natives are inlined into this jar, so they are optional here: users of
+	<!-- The core classes and the natives are inlined into this jar, so they are optional here: users of
 		 mdbx-ffm-all must not get them a second time. Their own dependencies are declared directly. -->
 	<dependencies>
 		<dependency>
@@ -42,6 +42,12 @@
 		<dependency>
 			<groupId>com.castortech.mdbx</groupId>
 			<artifactId>mdbx-ffm-linux64</artifactId>
+			<version>${project.parent.version}</version>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>com.castortech.mdbx</groupId>
+			<artifactId>mdbx-ffm-osx64</artifactId>
 			<version>${project.parent.version}</version>
 			<optional>true</optional>
 		</dependency>
@@ -88,7 +94,8 @@
 						<Embed-Transitive>true</Embed-Transitive>
 						<Bundle-NativeCode>
 							META-INF/native/windows64/mdbx.dll;osname=Win32;processor=x86-64,
-							META-INF/native/linux64/libmdbx.so;osname=Linux;processor=x86-64
+							META-INF/native/linux64/libmdbx.so;osname=Linux;processor=x86-64,
+							META-INF/native/osx64/libmdbx.dylib;osname=MacOSX;processor=x86-64;processor=aarch64
 						</Bundle-NativeCode>
 					</instructions>
 				</configuration>

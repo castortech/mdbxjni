@@ -9,7 +9,8 @@ build: the jars contain Java classes and the unmodified libmdbx shared library.
 ## Requirements
 
 - Java 25 or later.
-- Windows or Linux on x86-64.
+- Windows on x86-64, Linux on x86-64 with glibc 2.28 or later (RHEL 8, Debian 10, Ubuntu 20.04), or macOS 13 or later on
+  Intel or Apple silicon. Release `0.14.4-2` has no macOS library, and its Linux library needs glibc 2.38.
 - `--enable-native-access=ALL-UNNAMED` on the `java` command line. Java warns when it is missing, and a future Java
   release will refuse the native calls without it.
 
@@ -27,10 +28,11 @@ From Maven Central:
 
 | Artifact | Contents |
 |---|---|
-| `mdbx-ffm-all` | The Java classes and the native libraries for both platforms. The simplest choice. |
+| `mdbx-ffm-all` | The Java classes and the native libraries for all platforms. The simplest choice. |
 | `mdbx-ffm` | The Java classes only. |
 | `mdbx-ffm-win64` | `mdbx.dll`, and depends on `mdbx-ffm`. |
 | `mdbx-ffm-linux64` | `libmdbx.so`, and depends on `mdbx-ffm`. |
+| `mdbx-ffm-osx64` | `libmdbx.dylib`, and depends on `mdbx-ffm`. |
 
 The version is the libmdbx version followed by the release number of this project. The jars are also OSGi bundles, and
 are attached to the [GitHub releases](https://github.com/castortech/mdbxjni/releases).
@@ -218,12 +220,22 @@ A failed libmdbx call throws `MDBXException`, which has the libmdbx error code.
 
 ## Building
 
-Building needs JDK 25 and Maven. The native libraries are not built here: they are taken from a libmdbx checkout next
-to this one (`../libmdbx`), `bin/Release/mdbx.dll` for Windows and `libmdbx.so` for Linux.
+Building needs JDK 25 and Maven. The Java build does not compile libmdbx. By default it takes the native libraries from a
+libmdbx checkout next to this one (`../libmdbx`), `bin/Release/mdbx.dll` for Windows and `libmdbx.so` for Linux.
 
 ```shell
-mvn clean install                                        # the Java classes, with the tests
-mvn clean install -DskipTests -P win64,linux64,all       # the native and all-in-one jars too
+mvn clean install                                   # the Java classes, with the tests
+mvn clean install -DskipTests -P win64              # the jar with the Windows library too
+```
+
+The libraries that we release are built by the [natives workflow](.github/workflows/natives.yml) on GitHub, for each
+push, from the libmdbx commit in [`.github/libmdbx.env`](.github/libmdbx.env). To use them, or to build the all-in-one
+jar, which needs the libraries of all systems, download them first:
+
+```shell
+gh run download <run> --pattern 'native-*' --dir native
+mv native/*/*mdbx.* native
+mvn clean install "-Dmdbx.lib.dir=$PWD/native" "-Dmdbx.native.dir=$PWD/native" -P win64,linux64,osx64,all
 ```
 
 ## License
