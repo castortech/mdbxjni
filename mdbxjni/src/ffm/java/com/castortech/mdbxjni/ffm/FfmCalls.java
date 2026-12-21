@@ -761,11 +761,11 @@ public final class FfmCalls {
 			MDBX_defrag_result result) {
 		try (Arena arena = Arena.ofConfined()) {
 			MemorySegment segment = result == null ? MemorySegment.NULL
-					: com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.allocate(arena);
+					: arena.allocate(DefragLayout.LAYOUT);
 			int rc = mdbx_h.mdbx_env_defrag(ptr(env), defragAtLeast, timeAtLeastDot16, defragEnough, timeLimitDot16,
 					acceptableBacklash, preferredBatch, ptr(progressCallback), ptr(ctx), segment);
 			if (result != null && segment.address() != 0) {
-				copyDefrag(segment, result);
+				DefragLayout.copy(segment, result);
 			}
 			return rc;
 		}
@@ -1022,25 +1022,6 @@ public final class FfmCalls {
 
 	private static long[] sized(long[] values) {
 		return values != null && values.length >= 9 ? values : new long[9];
-	}
-
-	private static void copyDefrag(MemorySegment segment, MDBX_defrag_result result) {
-		result.pages_shrinked = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.pages_shrinked(segment);
-		result.pages_moved = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.pages_moved(segment);
-		result.pages_scheduled = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.pages_scheduled(segment);
-		result.pages_retained = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.pages_retained(segment);
-		result.pages_left = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.pages_left(segment);
-		result.pages_whole = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.pages_whole(segment);
-		result.obstructed_pgno = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.obstructed_pgno(segment);
-		result.obstructed_span = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.obstructed_span(segment);
-		result.obstructed_txnid = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.obstructed_txnid(segment);
-		result.obstructor_tid = Integer.toUnsignedLong(com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.obstructor_tid(segment));
-		result.obstructor_pid = Integer.toUnsignedLong(com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.obstructor_pid(segment));
-		result.rough_estimation_cycle_progress_permille = Integer.toUnsignedLong(
-				com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.rough_estimation_cycle_progress_permille(segment));
-		result.cycles = Integer.toUnsignedLong(com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.cycles(segment));
-		result.stopping_reasons = Integer.toUnsignedLong(com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.stopping_reasons(segment));
-		result.spent_time_dot16 = com.castortech.mdbxjni.ffm.gen.MDBX_defrag_result.spent_time_dot16(segment);
 	}
 
 	private static MemorySegment incomingPointer(Arena arena, long[] slot) {

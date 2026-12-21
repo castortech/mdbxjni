@@ -83,8 +83,8 @@ public final class FfmDispatch {
 			assignErrorCodes(38, 87, 5, 14, 6009, 50, 29, 1, 1223, 80, 2, 4352, 1131);
 		}
 		else if (os.contains("mac")) {
-			// Darwin has no ENODATA and no EREMOTEIO, so mdbx.h uses 9919 and ENOTBLK.
-			assignErrorCodes(9919, 22, 13, 12, 30, 45, 5, 1, 4, 17, 2, 15, 11);
+			// Darwin has no EREMOTEIO, so mdbx.h uses ENOTBLK.
+			assignErrorCodes(96, 22, 13, 12, 30, 45, 5, 1, 4, 17, 2, 15, 11);
 		}
 		else {
 			assignErrorCodes(61, 22, 13, 12, 30, 95, 5, 1, 4, 17, 2, 121, 35);
