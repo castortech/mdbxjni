@@ -19,10 +19,10 @@
 package com.castortech.mdbxjni;
 
 import java.io.Closeable;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,12 +83,10 @@ public class Database extends NativeObject implements Closeable {
 	 * @see #stat(Transaction)
 	 */
 	public Stat stat() {
-		Transaction tx = env.createTransaction();
-		try {
-			return new Stat(stat(tx));
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			Stat result = new Stat(stat(tx));
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -118,11 +116,8 @@ public class Database extends NativeObject implements Closeable {
 	 * @see com.castortech.mdbxjni.Database#drop(Transaction, boolean)
 	 */
 	public void drop(boolean delete) {
-		Transaction tx = env.createTransaction();
-		try {
+		try (Transaction tx = env.createTransaction()) {
 			drop(tx, delete);
-		}
-		finally {
 			tx.commit();
 		}
 	}
@@ -142,7 +137,7 @@ public class Database extends NativeObject implements Closeable {
 		checkArgNotNull(tx, "tx"); //$NON-NLS-1$
 		if (log.isTraceEnabled())
 			log.trace("Calling db drop for {}", this); //$NON-NLS-1$
-		mdbx_drop(tx.pointer(), pointer(), delete ? 1 : 0);
+		checkErrorCode(env, tx, mdbx_drop(tx.pointer(), pointer(), delete ? 1 : 0));
 		if (delete) {
 			self = 0;
 		}
@@ -177,12 +172,10 @@ public class Database extends NativeObject implements Closeable {
 	 */
 	public byte[] get(byte[] key) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
-		Transaction tx = env.createTransaction();
-		try {
-			return get(tx, key);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			byte[] result = get(tx, key);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -194,12 +187,10 @@ public class Database extends NativeObject implements Closeable {
 	 */
 	public EntryCount getEx(byte[] key) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
-		Transaction tx = env.createTransaction();
-		try {
-			return getEx(tx, key);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			EntryCount result = getEx(tx, key);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -212,12 +203,10 @@ public class Database extends NativeObject implements Closeable {
 	 */
 	public Entry getEqOrGE(byte[] key) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
-		Transaction tx = env.createTransaction();
-		try {
-			return getEqOrGE(tx, key);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			Entry result = getEqOrGE(tx, key);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -475,12 +464,10 @@ public class Database extends NativeObject implements Closeable {
 	 */
 	public byte[] put(byte[] key, byte[] value, int flags) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
-		Transaction tx = env.createTransaction();
-		try {
-			return put(tx, key, value, flags);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			byte[] result = put(tx, key, value, flags);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -756,12 +743,10 @@ public class Database extends NativeObject implements Closeable {
 	 */
 	public byte[] replace(byte[] key, byte[] value, int flags) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
-		Transaction tx = env.createTransaction();
-		try {
-			return replace(tx, key, value, flags);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			byte[] result = replace(tx, key, value, flags);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -903,12 +888,10 @@ public class Database extends NativeObject implements Closeable {
 	 */
 	public boolean delete(byte[] key, byte[] value) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
-		Transaction tx = env.createTransaction();
-		try {
-			return delete(tx, key, value);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			boolean result = delete(tx, key, value);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -1106,12 +1089,10 @@ public class Database extends NativeObject implements Closeable {
 	 * @return the flags, as defined in {@link Constants}
 	 */
 	public int getFlags() {
-		Transaction tx = env.createTransaction();
-		try {
-			return getFlags(tx);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			int result = getFlags(tx);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -1211,12 +1192,10 @@ public class Database extends NativeObject implements Closeable {
 	 * @return a new configuration built from the stored flags
 	 */
 	public DatabaseConfig getConfig() {
-		Transaction tx = env.createTransaction();
-		try {
-			return getConfig(tx);
-		}
-		finally {
+		try (Transaction tx = env.createTransaction()) {
+			DatabaseConfig result = getConfig(tx);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -1233,10 +1212,17 @@ public class Database extends NativeObject implements Closeable {
 
 	/* package */void associate(Transaction tx, SecondaryDatabase secondary) {
 		if (secondaries == null) {
-			secondaries = new ArrayList<>();
+			secondaries = new CopyOnWriteArrayList<>();
 		}
 
 		secondaries.add(secondary);
+	}
+
+	/** Stops updating a secondary database that is closed or deleted. */
+	/* package */void dissociate(SecondaryDatabase secondary) {
+		if (secondaries != null) {
+			secondaries.remove(secondary);
+		}
 	}
 	// int associateFlags = 0;
 	// associateFlags |= config.getAllowPopulate() ? Constants.CREATE : 0;

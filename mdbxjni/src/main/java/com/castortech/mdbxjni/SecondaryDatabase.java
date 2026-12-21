@@ -30,6 +30,24 @@ public class SecondaryDatabase extends Database {
 		return primaryDatabase;
 	}
 
+	/**
+	 * Closes this database. Its primary database no longer updates it, so records written from then on are missing
+	 * from it when it is opened again.
+	 */
+	@Override
+	public void close() {
+		primaryDatabase.dissociate(this);
+		super.close();
+	}
+
+	@Override
+	public void drop(Transaction tx, boolean delete) {
+		super.drop(tx, delete);
+		if (delete) {
+			primaryDatabase.dissociate(this);
+		}
+	}
+
 	@Override
 	public DatabaseConfig getConfig() {
 		return config;

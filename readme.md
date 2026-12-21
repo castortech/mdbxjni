@@ -152,8 +152,8 @@ try (Transaction tx = env.createReadTransaction();
 }
 ```
 
-Keep the secondary database open for as long as you write to the primary one: writes to the primary fail once its
-secondary has been closed.
+Keep the secondary database open for as long as you write to the primary one: records written while it is closed are
+missing from it when you open it again.
 
 ### Long-lived readers
 

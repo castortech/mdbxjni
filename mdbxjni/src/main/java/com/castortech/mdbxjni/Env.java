@@ -1329,12 +1329,10 @@ public class Env extends NativeObject implements Closeable {
 	 */
 	public Database openDatabase(String name, int flags) {
 		// checkArgNotNull(name, "name");
-		Transaction tx = createTransaction();
-		try {
-			return openDatabase(tx, name, flags);
-		}
-		finally {
+		try (Transaction tx = createTransaction()) {
+			Database result = openDatabase(tx, name, flags);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -1350,12 +1348,10 @@ public class Env extends NativeObject implements Closeable {
 	public Database openDatabase(String name, int flags, Comparator<byte[]> keyComp,
 			Comparator<byte[]> dataComp) {
 		// checkArgNotNull(name, "name");
-		Transaction tx = createTransaction();
-		try {
-			return openDatabase(tx, name, flags, keyComp, dataComp);
-		}
-		finally {
+		try (Transaction tx = createTransaction()) {
+			Database result = openDatabase(tx, name, flags, keyComp, dataComp);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -1367,12 +1363,10 @@ public class Env extends NativeObject implements Closeable {
 	 * @return the database
 	 */
 	public Database openDatabase(String name, DatabaseConfig config) {
-		Transaction tx = createTransaction();
-		try {
-			return openDatabase(tx, name, config);
-		}
-		finally {
+		try (Transaction tx = createTransaction()) {
+			Database result = openDatabase(tx, name, config);
 			tx.commit();
+			return result;
 		}
 	}
 
@@ -1523,12 +1517,16 @@ public class Env extends NativeObject implements Closeable {
 	 * @return the secondary database
 	 */
 	public SecondaryDatabase openSecondaryDatabase(Database primary, String name, int flags) {
-		Transaction tx = createTransaction();
-		try {
-			return openSecondaryDatabase(tx, primary, name, flags);
-		}
-		finally {
-			tx.commit();
+		try (Transaction tx = createTransaction()) {
+			SecondaryDatabase result = openSecondaryDatabase(tx, primary, name, flags);
+			try {
+				tx.commit();
+			}
+			catch (RuntimeException e) {
+				primary.dissociate(result);
+				throw e;
+			}
+			return result;
 		}
 	}
 
@@ -1572,12 +1570,16 @@ public class Env extends NativeObject implements Closeable {
 	 * @return the secondary database
 	 */
 	public SecondaryDatabase openSecondaryDatabase(Database primary, String name, SecondaryDbConfig config) {
-		Transaction tx = createTransaction();
-		try {
-			return openSecondaryDatabase(tx, primary, name, config);
-		}
-		finally {
-			tx.commit();
+		try (Transaction tx = createTransaction()) {
+			SecondaryDatabase result = openSecondaryDatabase(tx, primary, name, config);
+			try {
+				tx.commit();
+			}
+			catch (RuntimeException e) {
+				primary.dissociate(result);
+				throw e;
+			}
+			return result;
 		}
 	}
 
