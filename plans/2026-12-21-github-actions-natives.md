@@ -74,4 +74,16 @@ files in `src/legal`.
 
 ## Outcome
 
-Not started.
+In progress on branch `ci/natives`.
+
+- `castortech/libmdbx` holds a full copy of the libmdbx repository. `natives.yml` builds the commit in
+  `.github/libmdbx.env` for Windows x64, Linux x64 (glibc 2.28) and macOS (Intel and Apple silicon).
+- Run 1 (50824581309) built everything and found two bugs of ours, now fixed. `MDBX_defrag_result` was read with the
+  Windows layout on Linux and macOS, where the thread id has 8 bytes. `ENODATA` is 96 on macOS, not 9919.
+- Its other failures were assumptions in the tests: Windows-only functions, 4 KB pages, and a default size limit that
+  depends on the RAM. `InsertTest` now sets its own limit. On Windows the tests use the faster disk.
+- Run 2 (50832998682) passed 7 of the 8 test jobs. `InsertTest` on Apple silicon never started, because GitHub had no
+  machine free. It is still to be verified.
+- Added the macOS jar, `all` with three natives, the `jars` check, the `smoke` test of the finished `all` jar, the draft
+  release for `v*` tags, and `central-upload.sh`, which uses the natives from GitHub. Rehearsed on Windows only: the
+  jars check and the `all` jar work. The tag release and the new upload script have not been run.
