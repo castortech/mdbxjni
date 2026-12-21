@@ -62,6 +62,8 @@ public class UnsignedInt64 extends Number implements Comparable<Object> {
 	/**
 	 * Constructor creates an unsigned 64-bit integer object for the specified string. Only the bottom 64 bits
 	 * are considered.
+	 *
+	 * @param sval the number as text
 	 */
 	public UnsignedInt64(String sval) throws NumberFormatException {
 		bigInt = new BigInteger(sval);
@@ -74,6 +76,8 @@ public class UnsignedInt64 extends Number implements Comparable<Object> {
 	/**
 	 * Constructor creates an unsigned 64-bit integer object for the specified array of bytes. Only the bottom
 	 * 64 bits are considered.
+	 *
+	 * @param bval the bytes, highest byte first
 	 */
 	public UnsignedInt64(byte[] bval) throws NumberFormatException {
 		bigInt = new BigInteger(bval);
@@ -86,6 +90,8 @@ public class UnsignedInt64 extends Number implements Comparable<Object> {
 	/**
 	 * Constructor creates an unsigned 64-bit integer object for the specified BigInteger. Only the bottom 64
 	 * bits are considered.
+	 *
+	 * @param input the number
 	 */
 	public UnsignedInt64(BigInteger input) {
 		bigInt = new BigInteger(input.toString());
@@ -112,6 +118,7 @@ public class UnsignedInt64 extends Number implements Comparable<Object> {
 		}
 	}
 
+	/** {@return this number as a {@link java.math.BigInteger}} */
 	public BigInteger bigIntValue() {
 		return bigInt;
 	}

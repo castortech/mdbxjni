@@ -89,10 +89,18 @@ public enum MdbxLogLevel {
 		this.level = level;
 	}
 
+	/** {@return the libmdbx value of this level} */
 	public int getValue() {
 		return value;
 	}
 
+	/**
+	 * Finds the level for a libmdbx value.
+	 *
+	 * @param value one {@code MDBX_LOG_*} value
+	 * @return the matching level
+	 * @throws IllegalStateException if no level has that value
+	 */
 	public static MdbxLogLevel getByValue(int value) {
 		for (MdbxLogLevel level : values()) {
 			if (value == level.getValue()) {
@@ -103,6 +111,12 @@ public enum MdbxLogLevel {
 		throw new IllegalStateException("Invalid Log level:" + value); //$NON-NLS-1$
 	}
 
+	/**
+	 * Finds a level by its name, ignoring case.
+	 *
+	 * @param name the name
+	 * @return the matching level, or null
+	 */
 	public static MdbxLogLevel getByName(String name) {
 		for (MdbxLogLevel value : values()) {
 			if (value.name().equalsIgnoreCase(name)) {
@@ -112,6 +126,14 @@ public enum MdbxLogLevel {
 		return null;
 	}
 
+	/**
+	 * Logs a message at the SLF4J level that corresponds to a libmdbx level.
+	 *
+	 * @param value one {@code MDBX_LOG_*} value
+	 * @param logger the logger
+	 * @param format the message format
+	 * @param params the values for the format
+	 */
 	public static void log(int value, Logger logger, String format, Object... params) {
 		MdbxLogLevel mdbxLogLevel = MdbxLogLevel.getByValue(value);
 		if (LogLevel.isEnabledFor(logger, mdbxLogLevel.level)) {
@@ -124,6 +146,7 @@ public enum MdbxLogLevel {
 		}
 	}
 
+	/** {@return the highest {@code MDBX_LOG_*} value that is a real level} */
 	public static int getMaxValue() {
 		return 7; //from mdbx source represents MDBX_LOG_EXTRA
 	}

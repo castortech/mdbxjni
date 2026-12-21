@@ -10,15 +10,22 @@ import java.util.stream.Collectors;
 import com.castortech.mdbxjni.types.PackedUnsigned1616;
 import com.castortech.mdbxjni.types.UnsignedInt16;
 
+/** The debug settings that were in effect before a call to {@link Env#setupDebug(MdbxLogLevel, int)}. */
 public class DebugState {
 	private final int packedResult;
 	private final PackedUnsigned1616 packed;
 
+	/**
+	 * Creates a state from the value libmdbx returned.
+	 *
+	 * @param packedResult log level and debug flags packed in one int
+	 */
 	public DebugState(int packedResult) {
 		this.packedResult = packedResult;
 		packed = new PackedUnsigned1616(packedResult);
 	}
 
+	/** {@return the log level before the call, or {@link MdbxLogLevel#DONT_CHANGE} if it is not a known level} */
 	public MdbxLogLevel getPreviousLogLevel() {
 		int left = packed.getLeft();
 		UnsignedInt16 uint16 = new UnsignedInt16(left);
@@ -29,6 +36,7 @@ public class DebugState {
 		return MdbxLogLevel.DONT_CHANGE;  // can't do better
 	}
 
+	/** {@return the debug flags that were set before the call} */
 	public Collection<DebugFlags> getPreviousDebugFlags() {
 		int right = packed.getRight();
 		UnsignedInt16 uint16 = new UnsignedInt16(right);
@@ -65,6 +73,7 @@ public class DebugState {
 		return dbgFlags;
 	}
 
+	/** {@return the packed value libmdbx returned} */
 	public int getResult() {
 		return packedResult;
 	}

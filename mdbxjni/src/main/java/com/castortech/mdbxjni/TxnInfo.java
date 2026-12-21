@@ -1,5 +1,6 @@
 package com.castortech.mdbxjni;
 
+/** Information about a transaction. Sizes are in bytes. */
 public class TxnInfo {
 	private final long id;
 	private final long readerLag;
@@ -23,40 +24,60 @@ public class TxnInfo {
 		pageGets = rc.txn_pget;
 	}
 
+	/** {@return the transaction id; for a read-only transaction, the id of the snapshot being read} */
 	public long getId() {
 		return id;
 	}
 
+	/**
+	 * {@return for a read-only transaction, how many transactions were committed since it started; for a write
+	 * transaction, the lag of the oldest reader, available after a scan of the reader table}
+	 */
 	public long getReaderLag() {
 		return readerLag;
 	}
 
+	/** {@return the space used, up to the last used database page} */
 	public long getSpaceUsed() {
 		return spaceUsed;
 	}
 
+	/** {@return the current size of the database file} */
 	public long getSpaceLimitSoft() {
 		return spaceLimitSoft;
 	}
 
+	/** {@return the upper limit of the database file size} */
 	public long getSpaceLimitHard() {
 		return spaceLimitHard;
 	}
 
+	/**
+	 * {@return for a read-only transaction, the size of the pages retired since its snapshot; for a write
+	 * transaction, the size of the pages it has retired so far}
+	 */
 	public long getSpaceRetired() {
 		return spaceRetired;
 	}
 
+	/**
+	 * {@return for a read-only transaction, the space writers can still use before the Handle-Slow-Readers
+	 * callback is called; for a write transaction, the space left before {@code MDBX_TXN_FULL}}
+	 */
 	public long getSpaceLeftover() {
 		return spaceLeftover;
 	}
 
+	/**
+	 * {@return for a read-only transaction, the space that becomes reusable when only this transaction ends,
+	 * available after a scan of the reader table; for a write transaction, the size of its dirty pages}
+	 */
 	public long getSpaceDirty() {
 		return spaceDirty;
 	}
 
 	/**
-	 * @return Page-get count. Zero unless libmdbx was built with page-get statistics.
+	 * {@return Page-get count. Zero unless libmdbx was built with page-get statistics}
 	 */
 	public long getPageGets() {
 		return pageGets;

@@ -25,6 +25,7 @@ package com.castortech.mdbxjni;
  */
 @SuppressWarnings( {"java:S1444", "java:S3008", "java:S101", "java:S116", "java:S117", "squid:S00100" })
 public class JNIIntern {
+	/** Depth of the page stack of a cursor. */
 	public static int CURSOR_STACK_SIZE;
 
 //	//====================================================//
@@ -99,8 +100,11 @@ public class JNIIntern {
 	 * Exception: An xcursor's pointer to a P_SUBP page can be stale.
 	 * (A node with F_DUPDATA but no F_SUBDATA contains a subpage). */
 	public static class MDBX_cursor {
+		/** Marker that identifies a live cursor. */
 		public int signature;
+		/** Index of the top page in the stack. */
 		public short top;
+		/** Cursor state flags. */
 		public short flags;
 		/** Cursor checking flags. */
 		public short checking;
@@ -109,9 +113,12 @@ public class JNIIntern {
 		/** The transaction that owns this cursor */
 		public long txn;
 		/* Points to tree->dbs[] for this cursor's DBI. */
+		/** Pointer to the tree of this cursor's database. */
 		public long tree;
 		/* Points to env->kvs[] for this cursor's DBI. */
+		/** Pointer to the key/value settings of this cursor's database. */
 		public long clc;
+		/** Pointer to the nested cursor for duplicate values. */
 		public long subcur;
 		/** stack of pushed pages */
 		public long[] pg;
@@ -123,5 +130,6 @@ public class JNIIntern {
 		public long backup;
 	}
 
+	/** Size of the native cursor structure in bytes. */
 	public static int SIZEOF_CURSOR;
 }

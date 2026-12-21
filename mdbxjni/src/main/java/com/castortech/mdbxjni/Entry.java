@@ -29,6 +29,12 @@ public class Entry implements Map.Entry<byte[], byte[]> {
 	private final byte[] key;
 	private final byte[] value;
 
+	/**
+	 * Creates an entry.
+	 *
+	 * @param key the key
+	 * @param value the value
+	 */
 	public Entry(byte[] key, byte[] value) {
 		this.key = key;
 		this.value = value;

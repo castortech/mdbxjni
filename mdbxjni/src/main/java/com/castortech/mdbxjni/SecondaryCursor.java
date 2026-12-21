@@ -9,6 +9,10 @@ import static com.castortech.mdbxjni.Util.fitKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * A cursor on a secondary database. It finds records of the primary database by their secondary key. Its
+ * {@code put} method is not supported.
+ */
 public class SecondaryCursor extends Cursor {
 	private static final Logger log = LoggerFactory.getLogger(SecondaryCursor.class);
 
@@ -21,14 +25,25 @@ public class SecondaryCursor extends Cursor {
 		return getSecondaryDatabase();
 	}
 
+	/** {@return the secondary database this cursor reads} */
 	public SecondaryDatabase getSecondaryDatabase() {
 		return (SecondaryDatabase)super.getDatabase();
 	}
 
+	/** {@return the primary database} */
 	public Database getPrimaryDatabase() {
 		return getSecondaryDatabase().getPrimaryDatabase();
 	}
 
+	/**
+	 * Moves the cursor and reads the secondary key, the primary key and the primary value.
+	 *
+	 * @param op the cursor operation
+	 * @param key the secondary key; replaced by the key found
+	 * @param pKey the primary key; replaced by the key found
+	 * @param value receives the value from the primary database
+	 * @return {@link OperationStatus#SUCCESS} or {@link OperationStatus#NOTFOUND}
+	 */
 	public OperationStatus get(CursorOp op, DatabaseEntry key, DatabaseEntry pKey, DatabaseEntry value) {
 		checkArgNotNull(op, "op"); //$NON-NLS-1$
 		NativeBuffer keyBuffer = NativeBuffer.create(key.getData());

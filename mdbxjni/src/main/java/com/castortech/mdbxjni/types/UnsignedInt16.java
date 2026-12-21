@@ -41,6 +41,7 @@ public class UnsignedInt16 extends Number {
 
 	static final long serialVersionUID = 200;
 
+	/** The number, in a type that can hold all its values. */
 	private Integer value;
 
 	/**
@@ -53,7 +54,9 @@ public class UnsignedInt16 extends Number {
 	 */
 	public static final int MIN_VALUE = 0;
 
+	/** Tells {@link #UnsignedInt16(byte[], boolean)} that the lowest byte comes first. */
 	public static boolean IsLittleEndian = false;
+	/** Tells {@link #UnsignedInt16(byte[], boolean)} that the highest byte comes first. */
 	public static boolean IsBigEndian = true;
 
 	/**
@@ -74,6 +77,8 @@ public class UnsignedInt16 extends Number {
 	/**
 	 * Constructor creates an unsigned 16-bit integer object for the specified array of bytes. Only the bottom
 	 * 16 bits are considered.
+	 *
+	 * @param bval the bytes, highest byte first
 	 */
 	public UnsignedInt16(byte[] bval) throws NumberFormatException {
 		this(new BigInteger(bval).intValue());
@@ -82,6 +87,9 @@ public class UnsignedInt16 extends Number {
 	/**
 	 * Constructor creates an unsigned 16-bit integer object for the specified array of bytes. Only the bottom
 	 * 16 bits are considered.
+	 *
+	 * @param bval the bytes; reversed in place if the lowest byte comes first
+	 * @param isBigEndian true if the highest byte comes first
 	 */
 	public UnsignedInt16(byte[] bval, boolean isBigEndian) throws NumberFormatException {
 		if (!isBigEndian) {
@@ -146,6 +154,7 @@ public class UnsignedInt16 extends Number {
 	}
 
 	// little endian
+	/** {@return this number as 2 bytes, lowest byte first} */
 	public byte[] byteArrayValue() {
 		int i = intValue();
 		byte[] buf = new byte[2];

@@ -91,10 +91,18 @@ public enum DebugFlags {
 		this.value = value;
 	}
 
+	/** {@return the libmdbx value of this flag} */
 	public int getValue() {
 		return value;
 	}
 
+	/**
+	 * Finds the flag for a libmdbx value.
+	 *
+	 * @param value one {@code MDBX_DBG_*} value
+	 * @return the matching flag
+	 * @throws IllegalStateException if no flag has that value
+	 */
 	public static DebugFlags getByValue(int value) {
 		for (DebugFlags level : values()) {
 			if (value == level.getValue()) {

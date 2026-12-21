@@ -2,6 +2,7 @@ package com.castortech.mdbxjni;
 
 import java.util.Arrays;
 
+/** A byte array holding a key or a value, with an offset and a size, for use with {@link SecondaryCursor}. */
 public class DatabaseEntry {
 	/* package */ byte[] data;
 	/* package */ int offset = 0;
@@ -16,9 +17,15 @@ public class DatabaseEntry {
 	/* package */static final DatabaseEntry UNUSED = new DatabaseEntry();
 	/* package */ static final int INT32SZ = 4;
 
+	/** Creates an entry without data. */
 	public DatabaseEntry() {
 	}
 
+	/**
+	 * Creates an entry on a whole array.
+	 *
+	 * @param data the array, or null
+	 */
 	public DatabaseEntry(final byte[] data) {
 		this.data = data;
 		if (data != null) {
@@ -26,12 +33,20 @@ public class DatabaseEntry {
 		}
 	}
 
+	/**
+	 * Creates an entry on part of an array.
+	 *
+	 * @param data the array
+	 * @param offset where the data starts
+	 * @param size the number of bytes
+	 */
 	public DatabaseEntry(final byte[] data, final int offset, final int size) {
 		this.data = data;
 		this.offset = offset;
 		this.size = size;
 	}
 
+	/** {@return the data of this entry, or null} */
 	public byte[] getData() {
 		// if (data == null)
 		// return null;
@@ -40,28 +55,52 @@ public class DatabaseEntry {
 		return data;
 	}
 
+	/**
+	 * Sets part of an array as data.
+	 *
+	 * @param data the array
+	 * @param offset where the data starts
+	 * @param size the number of bytes
+	 */
 	public void setData(final byte[] data, final int offset, final int size) {
 		this.data = data;
 		this.offset = offset;
 		this.size = size;
 	}
 
+	/**
+	 * Sets the whole array as data.
+	 *
+	 * @param data the array, or null
+	 */
 	public void setData(final byte[] data) {
 		setData(data, 0, (data == null) ? 0 : data.length);
 	}
 
+	/** {@return where the data starts in the array} */
 	public int getOffset() {
 		return offset;
 	}
 
+	/**
+	 * Sets where the data starts.
+	 *
+	 * @param offset the offset in the array
+	 */
 	public void setOffset(final int offset) {
 		this.offset = offset;
 	}
 
+	/** {@return the number of bytes} */
 	public int getSize() {
 		return size;
 	}
 
+	/**
+	 * Sets the number of bytes.
+	 *
+	 * @param size the size in bytes
+	 */
 	public void setSize(final int size) {
 		this.size = size;
 	}

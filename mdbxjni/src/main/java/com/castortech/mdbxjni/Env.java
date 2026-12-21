@@ -98,6 +98,7 @@ import com.castortech.mdbxjni.pool.CursorPoolImpl;
 public class Env extends NativeObject implements Closeable {
 	private static final Logger log = LoggerFactory.getLogger(Env.class);
 
+	/** True when running on Windows. */
 	public static final boolean IS_WINDOWS = isWindows();
 
 	@SuppressWarnings("nls")
@@ -140,22 +141,26 @@ public class Env extends NativeObject implements Closeable {
 		open(path);
 	}
 
+	/** Creates an environment without opening it. Call one of the {@code open} methods next. */
 	public Env() {
 		super(create());
 		setMaxDbs(1);
 	}
 
+	/** {@return the version of libmdbx as {@code major.minor.patch}} */
 	public static String version() {
 		VersionInfo vi = versionInfo();
 		return "" + vi.getMajor() + '.' + vi.getMinor() + '.' + vi.getPatch(); //$NON-NLS-1$
 	}
 
+	/** {@return the version of libmdbx with details about its sources} */
 	public static VersionInfo versionInfo() {
 		MDBX_version_info rc = new MDBX_version_info();
 		JNI.readVersion(rc);
 		return new VersionInfo(rc);
 	}
 
+	/** {@return how the libmdbx library in use was built} */
 	public static BuildInfo buildInfo() {
 		MDBX_build_info rc = new MDBX_build_info();
 		JNI.readBuild(rc);
@@ -182,6 +187,9 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Opens the environment with default flags.
+	 *
+	 * @param path the directory that holds the database files
 	 * @see com.castortech.mdbxjni.Env#open(String, int, int)
 	 */
 	public void open(String path) {
@@ -189,6 +197,10 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Opens the environment with file mode 0644.
+	 *
+	 * @param path the directory that holds the database files
+	 * @param flags options from {@link EnvFlags}, combined with OR
 	 * @see com.castortech.mdbxjni.Env#open(String, int, int)
 	 */
 	public void open(String path, int flags) {
@@ -196,6 +208,11 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Opens the environment.
+	 *
+	 * @param path the directory that holds the database files
+	 * @param flags options from {@link EnvFlags}, combined with OR
+	 * @param mode UNIX permissions for files that are created
 	 * @see JNI#mdbx_env_open(long, String, int, int)
 	 */
 	public void open(String path, int flags, int mode) {
@@ -216,6 +233,12 @@ public class Env extends NativeObject implements Closeable {
 		checkErrorCode(this, rc);
 	}
 
+	/**
+	 * Opens the environment with the given configuration.
+	 *
+	 * @param path the directory that holds the database files
+	 * @param config the configuration
+	 */
 	public void open(String path, EnvConfig config) {
 		checkArgNotNull(config, "config"); //$NON-NLS-1$
 		int flags = 0;
@@ -377,6 +400,12 @@ public class Env extends NativeObject implements Closeable {
 		copy(path, JNI.MDBX_CP_DEFAULTS);
 	}
 
+	/**
+	 * Copies the environment to the given path, for example as a backup.
+	 *
+	 * @param path the destination
+	 * @param flags {@code MDBX_CP_*} options, combined with OR
+	 */
 	public void copy(String path, int flags) {
 		checkArgNotNull(path, "path"); //$NON-NLS-1$
 		File dest = new File(path);
@@ -410,17 +439,30 @@ public class Env extends NativeObject implements Closeable {
 		checkErrorCode(this, mdbx_env_sync_ex(pointer(), force ? 1 : 0, 0));
 	}
 
+	/**
+	 * Flushes the data buffers to disk.
+	 *
+	 * @param force true to flush now, false to flush only if a threshold has been reached
+	 * @param nonblock true to return without waiting if a write transaction is running
+	 */
 	public void sync(boolean force, boolean nonblock) {
 		checkErrorCode(this, mdbx_env_sync_ex(pointer(), force ? 1 : 0, nonblock ? 1 : 0));
 	}
 
+	/**
+	 * Flushes the data buffers to disk if a threshold has been reached, without waiting for a running write
+	 * transaction.
+	 */
 	public void syncPoll() {
 		checkErrorCode(this, mdbx_env_sync_poll(pointer()));
 	}
 
 	/**
-	 * \deprecated Please use \ref mdbx_env_set_geometry() instead.
-   */
+	 * Sets the size of the memory map.
+	 *
+	 * @param size the size in bytes
+	 * @deprecated Use {@link #setGeometry(long, long, long, long, long, long)} instead.
+	 */
 	@Deprecated
 	public void setMapSize(long size) {
 		checkErrorCode(this, mdbx_env_set_mapsize(pointer(), size));
@@ -559,6 +601,13 @@ public class Env extends NativeObject implements Closeable {
 	 * MDBX_MAP_FULL Specified size smaller than the space already consumed by the environment. \retval
 	 * MDBX_TOO_LARGE Specified size is too large, i.e. too many pages for given size, or a 32-bit process
 	 * requests too much bytes for the 32-bit address space.
+	 *
+	 * @param lower the lower bound of the database size in bytes
+	 * @param now the current size in bytes
+	 * @param upper the upper bound of the database size in bytes
+	 * @param growthStep the growth step in bytes
+	 * @param shrinkThreshold the shrink threshold in bytes
+	 * @param pageSize the page size for a new database in bytes
 	 */
 	public void setGeometry(long lower, long now, long upper, long growthStep, long shrinkThreshold,
 			long pageSize) {
@@ -568,20 +617,24 @@ public class Env extends NativeObject implements Closeable {
 				pageSize));
 	}
 
+	/** {@return the maximum number of named databases} */
 	public long getMaxDbs() {
 		long[] rc = new long[1];
 		checkErrorCode(this, mdbx_env_get_maxdbs(pointer(), rc));
 		return rc[0];
 	}
 
+	/** {@return the main (unnamed) database, or null if the environment has not been opened} */
 	public Database getMainDb() {
 		return mainDb;
 	}
 
+	/** {@return the cursor pool, or null if cursors are not pooled} */
 	public CursorPool getCursorPool() {
 		return cursorPool;
 	}
 
+	/** {@return true if cursors are pooled} */
 	public boolean usePooledCursors() {
 		return cursorPool != null;
 	}
@@ -604,6 +657,7 @@ public class Env extends NativeObject implements Closeable {
 		checkErrorCode(this, mdbx_env_set_maxdbs(pointer(), size));
 	}
 
+	/** {@return the maximum number of reader slots} */
 	public long getMaxReaders() {
 		long[] rc = new long[1];
 		checkErrorCode(this, mdbx_env_get_maxreaders(pointer(), rc));
@@ -661,7 +715,7 @@ public class Env extends NativeObject implements Closeable {
 		checkErrorCode(this, mdbx_env_set_hsr(pointer(), hsrStub.address()));
 	}
 
-	/** @return the Handle-Slow-Readers callback installed through this object, or {@code null} */
+	/** {@return the Handle-Slow-Readers callback installed through this object, or {@code null}} */
 	public HandleSlowReaders getHandleSlowReaders() {
 		return hsrHandler;
 	}
@@ -803,6 +857,7 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * @return the maximum key size in bytes
 	 * @deprecated Use {@link Env#getMaxKeySize(int)} or {@link Env#getMaxValSize(int)} instead.
 	 */
 	@Deprecated
@@ -810,38 +865,62 @@ public class Env extends NativeObject implements Closeable {
 		return mdbx_env_get_maxkeysize(pointer());
 	}
 
+	/**
+	 * Returns the maximum key size.
+	 *
+	 * @param flags the database flags
+	 * @return the size in bytes, or -1 on failure
+	 */
 	public long getMaxKeySize(int flags) {
 		return mdbx_env_get_maxkeysize_ex(pointer(), flags);
 	}
 
+	/**
+	 * Returns the maximum value size.
+	 *
+	 * @param flags the database flags
+	 * @return the size in bytes, or -1 on failure
+	 */
 	public long getMaxValSize(int flags) {
 		return mdbx_env_get_maxvalsize_ex(pointer(), flags);
 	}
 
+	/** {@return the flags of the environment, as defined in {@link EnvFlags}} */
 	public int getFlags() {
 		long[] flags = new long[1];
 		checkErrorCode(this, mdbx_env_get_flags(pointer(), flags));
 		return (int) flags[0];
 	}
 
+	/**
+	 * Sets flags on the environment.
+	 *
+	 * @param flags options from {@link EnvFlags}, combined with OR
+	 */
 	public void addFlags(int flags) {
 		checkErrorCode(this, mdbx_env_set_flags(pointer(), flags, 1));
 	}
 
+	/**
+	 * Clears flags on the environment.
+	 *
+	 * @param flags options from {@link EnvFlags}, combined with OR
+	 */
 	public void removeFlags(int flags) {
 		checkErrorCode(this, mdbx_env_set_flags(pointer(), flags, 0));
 	}
 
 	/**
-	 * @return pointer to user context
+	 * {@return pointer to user context}
 	 */
 	public long getUserContext() {
 		return mdbx_env_get_userctx(pointer());
 	}
 
 	/**
-	 * Sets the user context to the supplied context native object
-	 * @param ctx
+	 * Sets the user context of this environment.
+	 *
+	 * @param ctx the context; ignored if null
 	 */
 	public void setUserContext(NativeObject ctx) {
 		if (ctx != null) {
@@ -849,6 +928,11 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Sets runtime options of the environment.
+	 *
+	 * @param options the options to set
+	 */
 	public void setOptions(List<EnvOption> options) {
 		for (EnvOption option : options) {
 			checkErrorCode(this, mdbx_env_set_option(pointer(), option.getOption(), option.getValue()));
@@ -870,6 +954,7 @@ public class Env extends NativeObject implements Closeable {
 	/**
 	 * Version of the method that runs within a transaction. Replaces previous version from {@link Env}
 	 *
+	 * @param txn the transaction to read in
 	 * @return Information about the MDBX environment.
 	 */
 	public EnvInfo info(Transaction txn) {
@@ -893,6 +978,7 @@ public class Env extends NativeObject implements Closeable {
 	/**
 	 * Version of the method that runs within a transaction. Replaces previous version from {@link Env}
 	 *
+	 * @param txn the transaction to read in
 	 * @return Statistics about the MDBX environment.
 	 */
 	public Stat stat(Transaction txn) {
@@ -901,6 +987,7 @@ public class Env extends NativeObject implements Closeable {
 		return new Stat(rc);
 	}
 
+	/** {@return statistics of the cursor pool, or null if cursors are not pooled} */
 	public String getPoolStats() {
 		if (usePooledCursors()) {
 			return cursorPool.getStats();
@@ -927,6 +1014,12 @@ public class Env extends NativeObject implements Closeable {
 		return (info2.getLastPgNo() / (float)nbrPages) * 100;
 	}
 
+	/**
+	 * Returns how full the memory map is.
+	 *
+	 * @param txn the transaction to read in
+	 * @return the last used page as a percentage of the pages in the map
+	 */
 	public float percentageFull(Transaction txn) {
 		Stat stat2 = stat(txn);
 		EnvInfo info2 = info(txn);
@@ -939,6 +1032,11 @@ public class Env extends NativeObject implements Closeable {
 		return (info2.getLastPgNo() / (float)nbrPages) * 100;
 	}
 
+	/**
+	 * Creates a cursor that is not bound to a transaction and database yet.
+	 *
+	 * @return the cursor
+	 */
 	public Cursor createCursor() {
 		try {
 			return new Cursor(this, createMdbxCursor(), null, null);
@@ -949,6 +1047,11 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Creates a cursor for a secondary database that is not bound to a transaction and database yet.
+	 *
+	 * @return the cursor, a {@link SecondaryCursor}
+	 */
 	public Cursor createSecondaryCursor() {
 		try {
 			return new SecondaryCursor(this, createMdbxCursor(), null, null);
@@ -969,15 +1072,29 @@ public class Env extends NativeObject implements Closeable {
 		return cursorPtr;
 	}
 
+	/**
+	 * Starts a write transaction.
+	 *
+	 * @return the transaction
+	 */
 	public Transaction createTransaction() {
 		return createTransaction(null, false);
 	}
 
+	/**
+	 * Starts a transaction.
+	 *
+	 * @param readOnly true for a read-only transaction
+	 * @return the transaction
+	 */
 	public Transaction createTransaction(boolean readOnly) {
 		return createTransaction(null, readOnly);
 	}
 
 	/**
+	 * Starts a read-only transaction.
+	 *
+	 * @return the transaction
 	 * @see com.castortech.mdbxjni.Env#createTransaction(Transaction, boolean)
 	 */
 	public Transaction createReadTransaction() {
@@ -985,6 +1102,9 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Starts a write transaction.
+	 *
+	 * @return the transaction
 	 * @see com.castortech.mdbxjni.Env#createTransaction(Transaction, boolean)
 	 */
 	public Transaction createWriteTransaction() {
@@ -992,6 +1112,10 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Starts a write transaction, nested in another one if a parent is given.
+	 *
+	 * @param parent the parent transaction, or null for none
+	 * @return the transaction
 	 * @see com.castortech.mdbxjni.Env#createTransaction(Transaction, boolean)
 	 */
 	public Transaction createTransaction(Transaction parent) {
@@ -1035,6 +1159,15 @@ public class Env extends NativeObject implements Closeable {
 		return new Transaction(this, txpointer[0], readOnly);
 	}
 
+	/**
+	 * Starts a transaction with a user context.
+	 *
+	 * @param parent the parent transaction, or null for none
+	 * @param readOnly true for a read-only transaction
+	 * @param ctx the user context, not null
+	 * @return the transaction
+	 * @see Transaction#getUserContext()
+	 */
 	public Transaction createTransaction(Transaction parent, boolean readOnly, NativeObject ctx) {
 		long[] txpointer = new long[1];
 		checkErrorCode(this, mdbx_txn_begin_ex(pointer(),
@@ -1117,6 +1250,14 @@ public class Env extends NativeObject implements Closeable {
 		return new Database(this, dbi[0], name);
 	}
 
+	/**
+	 * Opens a database with the given configuration.
+	 *
+	 * @param tx transaction handle, or null to use a transaction of its own
+	 * @param name the name, or null for the main database
+	 * @param config the configuration
+	 * @return the database
+	 */
 	public Database openDatabase(Transaction tx, String name, DatabaseConfig config) {
 		checkArgNotNull(config, "config"); //$NON-NLS-1$
 
@@ -1135,29 +1276,56 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
-	 * @see com.castortech.mdbxjni.Env#open(String, int, int)
+	 * Opens the main (unnamed) database.
+	 *
+	 * @return the database
+	 * @see #openDatabase(Transaction, String, int)
 	 */
 	public Database openDatabase() {
 		return openDatabase(null, Constants.CREATE);
 	}
 
+	/**
+	 * Opens a database with its own ordering under the name {@code mdbxjni.compared}, and creates it if it
+	 * does not exist.
+	 *
+	 * @param keyComp the comparator for keys, or null for the default order
+	 * @param dataComp the comparator for duplicate values, or null for the default order
+	 * @return the database
+	 */
 	public Database openDatabase(Comparator<byte[]> keyComp, Comparator<byte[]> dataComp) {
 		return openDatabase(null, Constants.CREATE, keyComp, dataComp);
 	}
 
 	/**
-	 * @see com.castortech.mdbxjni.Env#open(String, int, int)
+	 * Opens a database in a transaction of its own, and creates it if it does not exist.
+	 *
+	 * @param name the name, or null for the main database
+	 * @return the database
+	 * @see #openDatabase(Transaction, String, int)
 	 */
 	public Database openDatabase(String name) {
 		return openDatabase(name, Constants.CREATE);
 	}
 
+	/**
+	 * Opens a database with its own ordering, and creates it if it does not exist.
+	 *
+	 * @param name the name, or null
+	 * @param keyComp the comparator for keys, or null for the default order
+	 * @param dataComp the comparator for duplicate values, or null for the default order
+	 * @return the database
+	 */
 	public Database openDatabase(String name, Comparator<byte[]> keyComp, Comparator<byte[]> dataComp) {
 		return openDatabase(name, Constants.CREATE, keyComp, dataComp);
 	}
 
 	/**
-	 * @see com.castortech.mdbxjni.Env#open(String, int, int)
+	 * Opens a database in a transaction of its own.
+	 *
+	 * @param name the name, or null for the main database
+	 * @param flags options as for {@link #openDatabase(Transaction, String, int)}
+	 * @return the database
 	 */
 	public Database openDatabase(String name, int flags) {
 		// checkArgNotNull(name, "name");
@@ -1170,6 +1338,15 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a database with its own ordering, in a transaction of its own.
+	 *
+	 * @param name the name, or null
+	 * @param flags options as for {@link #openDatabase(Transaction, String, int)}
+	 * @param keyComp the comparator for keys, or null for the default order
+	 * @param dataComp the comparator for duplicate values, or null for the default order
+	 * @return the database
+	 */
 	public Database openDatabase(String name, int flags, Comparator<byte[]> keyComp,
 			Comparator<byte[]> dataComp) {
 		// checkArgNotNull(name, "name");
@@ -1182,6 +1359,13 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a database with the given configuration, in a transaction of its own.
+	 *
+	 * @param name the name, or null for the main database
+	 * @param config the configuration
+	 * @return the database
+	 */
 	public Database openDatabase(String name, DatabaseConfig config) {
 		Transaction tx = createTransaction();
 		try {
@@ -1192,6 +1376,17 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a database with its own ordering. The comparators must give the same order each time the database
+	 * is opened. A database without a name is opened as {@code mdbxjni.compared}.
+	 *
+	 * @param tx transaction handle
+	 * @param name the name, or null
+	 * @param flags options as for {@link #openDatabase(Transaction, String, int)}
+	 * @param keyComp the comparator for keys, or null for the default order
+	 * @param dataComp the comparator for duplicate values, or null for the default order
+	 * @return the database
+	 */
 	public Database openDatabase(Transaction tx, String name, int flags, Comparator<byte[]> keyComp,
 			Comparator<byte[]> dataComp) {
 		// The main table already has its comparator once the environment is open.
@@ -1267,6 +1462,13 @@ public class Env extends NativeObject implements Closeable {
 		int compare(MemorySegment left, MemorySegment right);
 	}
 
+	/**
+	 * Compares two keys for libmdbx. Not meant to be called by applications.
+	 *
+	 * @param o1 pointer to the first key
+	 * @param o2 pointer to the second key
+	 * @return a negative number, 0 or a positive number
+	 */
 	public long compareKey(long o1, long o2) {  //NOUCD: Called via Callback constructor in openDatabase
 		Value v1 = new Value();
 		map_val(o1, v1);
@@ -1280,6 +1482,13 @@ public class Env extends NativeObject implements Closeable {
 		return keyComparator.compare(key1, key2);
 	}
 
+	/**
+	 * Compares two values for libmdbx. Not meant to be called by applications.
+	 *
+	 * @param o1 pointer to the first value
+	 * @param o2 pointer to the second value
+	 * @return a negative number, 0 or a positive number
+	 */
 	public long compareData(long o1, long o2) {  //NOUCD: Called via Callback constructor in openDatabase
 		Value v1 = new Value();
 		map_val(o1, v1);
@@ -1294,12 +1503,25 @@ public class Env extends NativeObject implements Closeable {
 	}
 
 	/**
-	 * @see com.castortech.mdbxjni.Env#open(String, int, int)
+	 * Opens a secondary database in a transaction of its own, and creates it if it does not exist. The whole
+	 * primary value is the secondary key.
+	 *
+	 * @param primary the primary database
+	 * @param name the name of the secondary database
+	 * @return the secondary database
 	 */
 	public SecondaryDatabase openSecondaryDatabase(Database primary, String name) {
 		return openSecondaryDatabase(primary, name, Constants.CREATE);
 	}
 
+	/**
+	 * Opens a secondary database in a transaction of its own. The whole primary value is the secondary key.
+	 *
+	 * @param primary the primary database
+	 * @param name the name of the secondary database
+	 * @param flags options as for {@link #openDatabase(Transaction, String, int)}
+	 * @return the secondary database
+	 */
 	public SecondaryDatabase openSecondaryDatabase(Database primary, String name, int flags) {
 		Transaction tx = createTransaction();
 		try {
@@ -1310,6 +1532,16 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a secondary database. The whole primary value is the secondary key. Records already in the primary
+	 * database are not indexed.
+	 *
+	 * @param tx transaction handle, or null to use a transaction of its own
+	 * @param primary the primary database
+	 * @param name the name of the secondary database
+	 * @param flags options as for {@link #openDatabase(Transaction, String, int)}
+	 * @return the secondary database
+	 */
 	public SecondaryDatabase openSecondaryDatabase(Transaction tx, Database primary, String name, int flags) {
 		if (tx == null) {
 			return openSecondaryDatabase(primary, name, flags);
@@ -1331,6 +1563,14 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a secondary database with the given configuration, in a transaction of its own.
+	 *
+	 * @param primary the primary database
+	 * @param name the name of the secondary database
+	 * @param config the configuration, with the key creator
+	 * @return the secondary database
+	 */
 	public SecondaryDatabase openSecondaryDatabase(Database primary, String name, SecondaryDbConfig config) {
 		Transaction tx = createTransaction();
 		try {
@@ -1341,6 +1581,16 @@ public class Env extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a secondary database with the given configuration. Records already in the primary database are not
+	 * indexed.
+	 *
+	 * @param tx transaction handle, or null to use a transaction of its own
+	 * @param primary the primary database
+	 * @param name the name of the secondary database
+	 * @param config the configuration, with the key creator
+	 * @return the secondary database
+	 */
 	public SecondaryDatabase openSecondaryDatabase(Transaction tx, Database primary, String name,
 			SecondaryDbConfig config) {
 		if (tx == null) {
@@ -1382,6 +1632,12 @@ public class Env extends NativeObject implements Closeable {
 		return succeeded;
 	}
 
+	/**
+	 * Lists the names in the main database, which are those of the named databases.
+	 *
+	 * @param tx transaction handle
+	 * @return the names
+	 */
 	public List<String> listDatabases(Transaction tx) {
 		List<String> dbNames = new ArrayList<>();
 
@@ -1399,10 +1655,16 @@ public class Env extends NativeObject implements Closeable {
 		return dbNames;
 	}
 
+	/**
+	 * Makes this thread take its native buffers from a memory pool until {@link #popMemoryPool()} is called.
+	 *
+	 * @param size the size of the pool in bytes
+	 */
 	public static void pushMemoryPool(int size) {
 		NativeBuffer.pushMemoryPool(size);
 	}
 
+	/** Ends the use of the memory pool started with {@link #pushMemoryPool(int)} on this thread. */
 	public static void popMemoryPool() {
 		NativeBuffer.popMemoryPool();
 	}
@@ -1445,6 +1707,14 @@ public class Env extends NativeObject implements Closeable {
 		return flags;
 	}
 
+	/**
+	 * Sets the log level and debug flags of libmdbx for the whole process, and sends its messages to the
+	 * logger of this class.
+	 *
+	 * @param logLevel the log level
+	 * @param debugFlags {@code MDBX_DBG_*} flags, combined with OR
+	 * @return the settings before the call
+	 */
 	public DebugState setupDebug(MdbxLogLevel logLevel, int debugFlags) {
 		installLogger();
 		int rc = mdbx_h.mdbx_setup_debug_nofmt(logLevel.getValue(), debugFlags, loggerStub, loggerBuffer,
@@ -1490,13 +1760,14 @@ public class Env extends NativeObject implements Closeable {
 
 
 	/**
-	 * Method callback for MDBX issued log entries
-	 * @param level
-	 * @param fctnNamePtr
-	 * @param line
-	 * @param formatPtr
-	 * @param argsPtr
-	 * @return
+	 * Receives log entries from libmdbx. Not meant to be called by applications.
+	 *
+	 * @param level the {@code MDBX_LOG_*} level
+	 * @param fctnNamePtr pointer to the name of the native function
+	 * @param line the source line
+	 * @param formatPtr pointer to the message format
+	 * @param argsPtr pointer to the message arguments
+	 * @return always 0
 	 */
 	public long logDebug(long level, long fctnNamePtr, long line, long formatPtr, long argsPtr) {  //NOUCD: Called via Callback constructor in openDatabase
 		String fctnName = Util.string(fctnNamePtr);

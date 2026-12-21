@@ -186,6 +186,12 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Gets an entry together with the number of values stored under its key, in a transaction of its own.
+	 *
+	 * @param key the key to search for
+	 * @return the entry, or null if the key was not found
+	 */
 	public EntryCount getEx(byte[] key) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
 		Transaction tx = env.createTransaction();
@@ -197,6 +203,13 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Finds the first entry whose key is equal to or greater than the given one, in a transaction of its own.
+	 *
+	 * @param key the key to search for
+	 * @return the entry found, or null if there is none
+	 * @see #getEqOrGE(Transaction, byte[])
+	 */
 	public Entry getEqOrGE(byte[] key) {
 		checkArgNotNull(key, "key"); //$NON-NLS-1$
 		Transaction tx = env.createTransaction();
@@ -304,6 +317,13 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Gets an entry together with the number of values stored under its key.
+	 *
+	 * @param tx transaction handle, or null to use a transaction of its own
+	 * @param key the key to search for
+	 * @return the entry, or null if the key was not found
+	 */
 	@SuppressWarnings("nls")
 	public EntryCount getEx(Transaction tx, byte[] key) {
 		checkArgNotNull(key, "key");
@@ -561,6 +581,18 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Stores several values of the same size under one key. This needs a database with both {@link
+	 * Constants#DUPSORT} and {@link Constants#DUPFIXED}, and a transaction. Secondary databases are not
+	 * updated. Nothing is stored if {@code valueCnt} is not positive.
+	 *
+	 * @param tx transaction handle
+	 * @param key the key to store
+	 * @param value the values, one after the other
+	 * @param flags options as for {@link #put(Transaction, byte[], byte[], int)}
+	 * @param valueCnt the number of values in {@code value}
+	 * @return the existing value if it was a duplicate insert attempt, otherwise null
+	 */
 	@SuppressWarnings("nls")
 	public byte[] put(Transaction tx, byte[] key, byte[] value, int flags, long valueCnt) {
 		if (valueCnt > 0) {  //indicates a put multiple for dupsort/dupfixed
@@ -683,6 +715,13 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Adds the entry for a primary record to each secondary database.
+	 *
+	 * @param tx transaction handle
+	 * @param keySlice the primary key
+	 * @param valueSlice the primary value
+	 */
 	protected void putSecondaries(Transaction tx, Value keySlice, Value valueSlice) {
 		if (secondaries != null) {
 			for (SecondaryDatabase secDb : secondaries) {
@@ -695,6 +734,11 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Replaces the value of a key in a transaction of its own.
+	 *
+	 * @param key the key to write
+	 * @param value the new value
+	 * @return the previous value, or null if the key was new
 	 * @see com.castortech.mdbxjni.Database#replace(Transaction, byte[], byte[], int)
 	 */
 	public byte[] replace(byte[] key, byte[] value) {
@@ -702,6 +746,12 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Replaces the value of a key in a transaction of its own.
+	 *
+	 * @param key the key to write
+	 * @param value the new value
+	 * @param flags options as for {@link #put(Transaction, byte[], byte[], int)}, or 0
+	 * @return the previous value, or null if the key was new
 	 * @see com.castortech.mdbxjni.Database#replace(Transaction, byte[], byte[], int)
 	 */
 	public byte[] replace(byte[] key, byte[] value, int flags) {
@@ -716,12 +766,27 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Replaces the value of a key.
+	 *
+	 * @param tx transaction handle
+	 * @param key the key to write
+	 * @param value the new value
+	 * @return the previous value, or null if the key was new
 	 * @see com.castortech.mdbxjni.Database#replace(Transaction, byte[], byte[], int)
 	 */
 	public byte[] replace(Transaction tx, byte[] key, byte[] value) {
 		return replace(tx, key, value, 0);
 	}
 
+	/**
+	 * Replaces the value of a key and returns the previous one.
+	 *
+	 * @param tx transaction handle, or null to use a transaction of its own
+	 * @param key the key to write
+	 * @param value the new value
+	 * @param flags options as for {@link #put(Transaction, byte[], byte[], int)}, or 0
+	 * @return the previous value, or null if the key was new
+	 */
 	@SuppressWarnings("nls")
 	public byte[] replace(Transaction tx, byte[] key, byte[] value, int flags) {
 		checkArgNotNull(key, "key");
@@ -817,6 +882,10 @@ public class Database extends NativeObject implements Closeable {
 
 
 	/**
+	 * Deletes a key, with all its values, in a transaction of its own.
+	 *
+	 * @param key the key to delete
+	 * @return true if something was deleted, false if the key was not found
 	 * @see com.castortech.mdbxjni.Database#delete(Transaction, byte[], byte[])
 	 */
 	public boolean delete(byte[] key) {
@@ -824,6 +893,12 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Deletes a key or one of its values in a transaction of its own.
+	 *
+	 * @param key the key to delete
+	 * @param value the value to delete in a {@link Constants#DUPSORT} database, or null for all values of the
+	 *          key
+	 * @return true if something was deleted, false if nothing matched
 	 * @see com.castortech.mdbxjni.Database#delete(Transaction, byte[], byte[])
 	 */
 	public boolean delete(byte[] key, byte[] value) {
@@ -838,6 +913,11 @@ public class Database extends NativeObject implements Closeable {
 	}
 
 	/**
+	 * Deletes a key with all its values.
+	 *
+	 * @param tx transaction handle
+	 * @param key the key to delete
+	 * @return true if something was deleted, false if the key was not found
 	 * @see com.castortech.mdbxjni.Database#delete(Transaction, byte[], byte[])
 	 */
 	public boolean delete(Transaction tx, byte[] key) {
@@ -936,6 +1016,13 @@ public class Database extends NativeObject implements Closeable {
 		return true;
 	}
 
+	/**
+	 * Removes the entries that the secondary databases hold for the given values of a primary key.
+	 *
+	 * @param tx transaction handle
+	 * @param keySlice the primary key
+	 * @param valueSlices the primary values being removed
+	 */
 	protected void deleteSecondaries(Transaction tx, Value keySlice, Set<Value> valueSlices) {
 		if (secondaries != null) {
 			for (SecondaryDatabase secDb : secondaries) {
@@ -984,6 +1071,12 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Opens a cursor on a secondary database.
+	 *
+	 * @param tx transaction handle
+	 * @return the cursor, to be closed by the caller
+	 */
 	public SecondaryCursor openSecondaryCursor(Transaction tx) {
 		try {
 			checkArgNotNull(tx, "tx"); //$NON-NLS-1$
@@ -1007,6 +1100,11 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Reads the flags of this database in a transaction of its own.
+	 *
+	 * @return the flags, as defined in {@link Constants}
+	 */
 	public int getFlags() {
 		Transaction tx = env.createTransaction();
 		try {
@@ -1017,6 +1115,12 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Reads the flags of this database.
+	 *
+	 * @param tx transaction handle
+	 * @return the flags, as defined in {@link Constants}
+	 */
 	public int getFlags(Transaction tx) {
 		long[] flags = new long[1];
 		if (log.isTraceEnabled())
@@ -1025,6 +1129,12 @@ public class Database extends NativeObject implements Closeable {
 		return (int)flags[0];
 	}
 
+	/**
+	 * Reads the flags of this database and the state of its handle.
+	 *
+	 * @param tx transaction handle
+	 * @return the flags and the {@code MDBX_DBI_*} state bits
+	 */
 	public FlagState getFlagsState(Transaction tx) {
 		long[] flags = new long[1];
 		long[] state = new long[1];
@@ -1034,6 +1144,13 @@ public class Database extends NativeObject implements Closeable {
 		return new FlagState((int)flags[0], (int)state[0]);
 	}
 
+	/**
+	 * Reads the depths of the nested trees that hold duplicate values.
+	 *
+	 * @param tx transaction handle
+	 * @return a bit mask in which each set bit stands for a depth that occurs
+	 * @see JNI#mdbx_dbi_dupsort_depthmask(long, long, long[])
+	 */
 	public int getDupsortDepthMask(Transaction tx) {
 		long[] mask = new long[1];
 		if (log.isTraceEnabled())
@@ -1042,6 +1159,13 @@ public class Database extends NativeObject implements Closeable {
 		return (int)mask[0];
 	}
 
+	/**
+	 * Reads the sequence number of this database and adds to it.
+	 *
+	 * @param tx transaction handle; a write transaction unless the increment is 0
+	 * @param increment the amount to add, or 0 to only read
+	 * @return the value before the increment, cut to 32 bits
+	 */
 	public int getSequence(Transaction tx, long increment) {
 		long[] res = new long[1];
 		if (log.isTraceEnabled())
@@ -1050,12 +1174,26 @@ public class Database extends NativeObject implements Closeable {
 		return (int)res[0];
 	}
 
+	/**
+	 * Renames this database.
+	 *
+	 * @param tx a write transaction
+	 * @param name the new name
+	 * @return always 0; a failure throws {@link MDBXException}
+	 */
 	public int rename(Transaction tx, String name) {
 		long[] res = new long[1];
 		checkErrorCode(env, tx, mdbx_dbi_rename(tx.pointer(), pointer(), name));
 		return (int)res[0];
 	}
 
+	/**
+	 * Renames this database, with the name given as raw bytes.
+	 *
+	 * @param tx a write transaction
+	 * @param name the new name
+	 * @return always 0; a failure throws {@link MDBXException}
+	 */
 	@SuppressWarnings("nls")
 	public int rename2(Transaction tx, byte[] name) {
 		checkArgNotNull(tx, "tx");
@@ -1067,6 +1205,11 @@ public class Database extends NativeObject implements Closeable {
 		return (int)res[0];
 	}
 
+	/**
+	 * Reads the configuration of this database in a transaction of its own.
+	 *
+	 * @return a new configuration built from the stored flags
+	 */
 	public DatabaseConfig getConfig() {
 		Transaction tx = env.createTransaction();
 		try {
@@ -1077,6 +1220,12 @@ public class Database extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Reads the configuration of this database.
+	 *
+	 * @param tx transaction handle
+	 * @return a new configuration built from the stored flags
+	 */
 	public DatabaseConfig getConfig(Transaction tx) {
 		int flags = getFlags(tx);
 		return new DatabaseConfig(flags);

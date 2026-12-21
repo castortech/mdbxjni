@@ -75,151 +75,174 @@ public class EnvInfo {
 		dxbId = new Point(rc.mi_dxbid_x, rc.mi_dxbid_y);
 	}
 
+	/** {@return the size settings of the database file} */
 	public Geo getGeo() {
 		return geo;
 	}
 
 	/**
-	 * @return Size of the data memory map.
+	 * {@return the size of the data memory map}
 	 */
 	public long getMapSize() {
 		return mapSize;
 	}
 
 	/**
-	 * @return Current database file size.
+	 * {@return the current database file size}
 	 */
 	public long getDxbFileSize() {
 		return dxbFileSize;
 	}
 
 	/**
-	 * @return Space allocated for the database file in the filesystem.
+	 * {@return the space allocated for the database file in the filesystem}
 	 */
 	public long getDxbAllocated() {
 		return dxbAllocated;
 	}
 
 	/**
-	 * @return ID of the last used page.
+	 * {@return the ID of the last used page}
 	 */
 	public long getLastPgNo() {
 		return lastPgNo;
 	}
 
 	/**
-	 * @return ID of the last committed transaction.
+	 * {@return the ID of the last committed transaction}
 	 */
 	public long getLastTxnId() {
 		return recentTxnId;
 	}
 
+	/** {@return the id of the last reader transaction} */
 	public long getLatterReaderTxnId() {
 		return latterReaderTxnId;
 	}
 
+	/** {@return the id of the last reader transaction of this process} */
 	public long getSelfLatterReaderTxnId() {
 		return selfLatterReaderTxnId;
 	}
 
+	/** {@return the transaction id of meta page 0} */
 	public long getMeta0TxnId() {
 		return meta0TxnId;
 	}
 
+	/** {@return the signature of meta page 0} */
 	public long getMeta0Sign() {
 		return meta0Sign;
 	}
 
+	/** {@return the transaction id of meta page 1} */
 	public long getMeta1TxnId() {
 		return meta1TxnId;
 	}
 
+	/** {@return the signature of meta page 1} */
 	public long getMeta1Sign() {
 		return meta1Sign;
 	}
 
+	/** {@return the transaction id of meta page 2} */
 	public long getMeta2TxnId() {
 		return meta2TxnId;
 	}
 
+	/** {@return the signature of meta page 2} */
 	public long getMeta2Sign() {
 		return meta2Sign;
 	}
 
+	/** {@return the database page size in bytes} */
 	public long getDxbPageSize() {
 		return dxbPageSize;
 	}
 
+	/** {@return the system page size in bytes} */
 	public long getSysPageSize() {
 		return sysPageSize;
 	}
 
 	/**
-	 * @return System unified page-cache block size.
+	 * {@return the system unified page-cache block size}
 	 */
 	public long getSysUpcBlock() {
 		return sysUpcBlock;
 	}
 
 	/**
-	 * @return Filesystem I/O block size.
+	 * {@return the filesystem I/O block size}
 	 */
 	public long getSysIoBlock() {
 		return sysIoBlock;
 	}
 
 	/**
-	 * @return max reader slots in the environment.
+	 * {@return the number of reader slots in the environment}
 	 */
 	public long getMaxReaders() {
 		return maxReaders;
 	}
 
 	/**
-	 * @return max reader slots used in the environment.
+	 * {@return the highest number of reader slots used in the environment}
 	 */
 	public long getNumReaders() {
 		return numReaders;
 	}
 
+	/** {@return the id of the last committed transaction} */
 	public long getRecentTxnId() {
 		return recentTxnId;
 	}
 
+	/** {@return the boot ids} */
 	public BootId getBootId() {
 		return bootId;
 	}
 
+	/** {@return the number of bytes not explicitly synchronized to disk} */
 	public long getUnsyncVolume() {
 		return unsyncVolume;
 	}
 
+	/** {@return the volume of unsynchronized data that triggers a flush, in bytes} */
 	public long getAutosyncThreshold() {
 		return autosyncThreshold;
 	}
 
+	/**
+	 * {@return the time since the last commit that was not steady, in 1/65536 of a second, or 0 if it was
+	 * steady}
+	 */
 	public long getSinceSyncSeconds16dot16() {
 		return sinceSyncSeconds16dot16;
 	}
 
+	/** {@return the period after which data is flushed automatically, in 1/65536 of a second} */
 	public long getAutosyncPeriodSeconds16dot16() {
 		return autosyncPeriodSeconds16dot16;
 	}
 
+	/** {@return the time since the last check for stale readers, in 1/65536 of a second} */
 	public long getSinceReaderCheckSeconds16dot16() {
 		return sinceReaderCheckSeconds16dot16;
 	}
 
+	/** {@return the environment flags, as {@link Env#getFlags()} returns them} */
 	public long getMode() {
 		return mode;
 	}
 
+	/** {@return the counts of page operations} */
 	public PgopStat getPgopStat() {
 		return pgopStat;
 	}
 
 	/**
-	 * @return GUID of the database file, as two 64-bit halves.
+	 * {@return the GUID of the database file, as two 64-bit halves}
 	 */
 	public Point getDxbId() {
 		return dxbId;
@@ -261,6 +284,7 @@ public class EnvInfo {
 				"]";
 	}
 
+	/** Size settings of the database file, in bytes. */
 	public class Geo {
 		private final long lower;			/* lower limit for datafile size */
 		private final long upper;			/* upper limit for datafile size */
@@ -268,6 +292,15 @@ public class EnvInfo {
 		private final long shrink;		/* shrink treshold for datafile */
 		private final long grow;			/* growth step for datafile */
 
+		/**
+		 * Creates the size settings.
+		 *
+		 * @param lower the lower limit
+		 * @param upper the upper limit
+		 * @param current the current size
+		 * @param shrink the shrink threshold
+		 * @param grow the growth step
+		 */
 		public Geo(long lower, long upper, long current, long shrink, long grow) {
 			super();
 			this.lower = lower;
@@ -277,22 +310,27 @@ public class EnvInfo {
 			this.grow = grow;
 		}
 
+		/** {@return the lower limit} */
 		public long getLower() {
 			return lower;
 		}
 
+		/** {@return the upper limit} */
 		public long getUpper() {
 			return upper;
 		}
 
+		/** {@return the current size} */
 		public long getCurrent() {
 			return current;
 		}
 
+		/** {@return the shrink threshold} */
 		public long getShrink() {
 			return shrink;
 		}
 
+		/** {@return the growth step} */
 		public long getGrow() {
 			return grow;
 		}
@@ -310,20 +348,29 @@ public class EnvInfo {
 		}
 	}
 
+	/** A 128-bit value as two 64-bit halves. */
 	public class Point {
 		private final long x;
 		private final long y;
 
+		/**
+		 * Creates a value.
+		 *
+		 * @param x the first half
+		 * @param y the second half
+		 */
 		public Point(long x, long y) {
 			super();
 			this.x = x;
 			this.y = y;
 		}
 
+		/** {@return the first half} */
 		public long getX() {
 			return x;
 		}
 
+		/** {@return the second half} */
 		public long getY() {
 			return y;
 		}
@@ -338,12 +385,24 @@ public class EnvInfo {
 		}
 	}
 
+	/**
+	 * Ids of the system boot, now and as stored in each meta page. libmdbx compares them to decide if it must
+	 * roll back to the last steady sync.
+	 */
 	public class BootId {
 		private final Point current;
 		private final Point meta0;
 		private final Point meta1;
 		private final Point meta2;
 
+		/**
+		 * Creates the set of boot ids.
+		 *
+		 * @param current the id of the current boot
+		 * @param meta0 the id in meta page 0
+		 * @param meta1 the id in meta page 1
+		 * @param meta2 the id in meta page 2
+		 */
 		public BootId(Point current, Point meta0, Point meta1, Point meta2) {
 			super();
 			this.current = current;
@@ -352,18 +411,22 @@ public class EnvInfo {
 			this.meta2 = meta2;
 		}
 
+		/** {@return the id of the current boot} */
 		public Point getCurrent() {
 			return current;
 		}
 
+		/** {@return the id in meta page 0} */
 		public Point getMeta0() {
 			return meta0;
 		}
 
+		/** {@return the id in meta page 1} */
 		public Point getMeta1() {
 			return meta1;
 		}
 
+		/** {@return the id in meta page 2} */
 		public Point getMeta2() {
 			return meta2;
 		}
@@ -380,6 +443,7 @@ public class EnvInfo {
 		}
 	}
 
+	/** Counts of page operations by all transactions since the database was first opened by a process. */
 	public class PgopStat {
 		private final long newly;
 		private final long cow;
@@ -394,6 +458,22 @@ public class EnvInfo {
 		private final long msync;
 		private final long fsync;
 
+		/**
+		 * Creates the counts.
+		 *
+		 * @param newly new pages added
+		 * @param cow pages copied for update
+		 * @param clone dirty pages of a parent cloned for nested transactions
+		 * @param split page splits
+		 * @param merge page merges
+		 * @param spill dirty pages spilled
+		 * @param unspill pages reloaded after a spill
+		 * @param wops explicit write operations to disk
+		 * @param prefault prefault write operations
+		 * @param mincore {@code mincore()} calls
+		 * @param msync explicit msync operations
+		 * @param fsync explicit fsync operations
+		 */
 		public PgopStat(long newly, long cow, long clone, long split, long merge, long spill, long unspill,
 				long wops, long prefault, long mincore, long msync, long fsync) {
 			super();
@@ -411,50 +491,62 @@ public class EnvInfo {
 			this.fsync = fsync;
 		}
 
+		/** {@return the number of new pages added} */
 		public long getNewly() {
 			return newly;
 		}
 
+		/** {@return the number of pages copied for update} */
 		public long getCow() {
 			return cow;
 		}
 
+		/** {@return the number of dirty pages of a parent cloned for nested transactions} */
 		public long getClone() {
 			return clone;
 		}
 
+		/** {@return the number of page splits} */
 		public long getSplit() {
 			return split;
 		}
 
+		/** {@return the number of page merges} */
 		public long getMerge() {
 			return merge;
 		}
 
+		/** {@return the number of dirty pages spilled} */
 		public long getSpill() {
 			return spill;
 		}
 
+		/** {@return the number of pages reloaded after a spill} */
 		public long getUnspill() {
 			return unspill;
 		}
 
+		/** {@return the number of explicit write operations to disk} */
 		public long getWops() {
 			return wops;
 		}
 
+		/** {@return the number of prefault write operations} */
 		public long getPrefault() {
 			return prefault;
 		}
 
+		/** {@return the number of {@code mincore()} calls} */
 		public long getMincore() {
 			return mincore;
 		}
 
+		/** {@return the number of explicit msync operations} */
 		public long getMsync() {
 			return msync;
 		}
 
+		/** {@return the number of explicit fsync operations} */
 		public long getFsync() {
 			return fsync;
 		}

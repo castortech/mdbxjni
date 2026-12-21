@@ -53,7 +53,7 @@ public interface HandleSlowReaders {
 	 */
 	record SlowReader(long pid, long tid, long laggardTxnId, long gap, long retainedBytes, int retry) {
 
-		/** @return true on the closing call that follows a sequence of {@link Action#RETRY} answers */
+		/** {@return true on the closing call that follows a sequence of {@link Action#RETRY} answers} */
 		public boolean isFinalNotification() {
 			return retry < 0;
 		}
@@ -93,7 +93,7 @@ public interface HandleSlowReaders {
 			this.code = code;
 		}
 
-		/** @return the value returned to libmdbx */
+		/** {@return the value returned to libmdbx} */
 		public int getCode() {
 			return code;
 		}

@@ -30,41 +30,114 @@ public class EnvFlags {
 	//====================================================//
 	// Environment Flags
 	//====================================================//
+	/**
+	 * No options: durable commits and default behaviour.
+	 *
+	 * @see JNI#MDBX_ENV_DEFAULTS
+	 */
 	public static final int ENVDEFAULTS     = MDBX_ENV_DEFAULTS   ;
-	/** @see JNI#MDBX_VALIDATION*/
+	/**
+	 * Extra checks of the structure and content of pages.
+	 *
+	 * @see JNI#MDBX_VALIDATION
+	 */
 	public static final int VALIDATION      = MDBX_VALIDATION     ;
-	/** @see JNI#MDBX_NOSUBDIR*/
+	/**
+	 * The path names the database file itself instead of a directory.
+	 *
+	 * @see JNI#MDBX_NOSUBDIR
+	 */
 	public static final int NOSUBDIR        = MDBX_NOSUBDIR       ;
-	/** @see JNI#MDBX_RDONLY*/
+	/**
+	 * Open read-only.
+	 *
+	 * @see JNI#MDBX_RDONLY
+	 */
 	public static final int RDONLY          = MDBX_RDONLY         ;
-	/** @see JNI#MDBX_EXCLUSIVE*/
+	/**
+	 * Open for this process only.
+	 *
+	 * @see JNI#MDBX_EXCLUSIVE
+	 */
 	public static final int EXCLUSIVE       = MDBX_EXCLUSIVE      ;
-	/** @see JNI#MDBX_ACCEDE*/
+	/**
+	 * Join an environment that is already open with the flags it is using.
+	 *
+	 * @see JNI#MDBX_ACCEDE
+	 */
 	public static final int ACCEDE          = MDBX_ACCEDE         ;
-	/** @see JNI#MDBX_WRITEMAP*/
+	/**
+	 * Write data through a writable memory map.
+	 *
+	 * @see JNI#MDBX_WRITEMAP
+	 */
 	public static final int WRITEMAP        = MDBX_WRITEMAP       ;
-	/** @see JNI#MDBX_NOSTICKYTHREADS*/
+	/**
+	 * Do not tie transactions to the thread that started them.
+	 *
+	 * @see JNI#MDBX_NOSTICKYTHREADS
+	 */
 	public static final int NOSTICKYTHREADS = MDBX_NOSTICKYTHREADS;
-	/** @see JNI#MDBX_NORDAHEAD*/
+	/**
+	 * Turn off the read-ahead of the operating system.
+	 *
+	 * @see JNI#MDBX_NORDAHEAD
+	 */
 	public static final int NORDAHEAD       = MDBX_NORDAHEAD      ;
-	/** @see JNI#MDBX_NOMEMINIT*/
+	/**
+	 * Do not clear memory before it is written to the data file.
+	 *
+	 * @see JNI#MDBX_NOMEMINIT
+	 */
 	public static final int NOMEMINIT       = MDBX_NOMEMINIT      ;
-	/** @see JNI#MDBX_COALESCE */
+	/**
+	 * Merge free pages when they are reclaimed.
+	 *
+	 * @see JNI#MDBX_COALESCE
+	 */
 	@Deprecated
 	public static final int COALESCE        = MDBX_COALESCE       ;
-	/** @see JNI#MDBX_LIFORECLAIM */
+	/**
+	 * Reuse the most recently freed pages first.
+	 *
+	 * @see JNI#MDBX_LIFORECLAIM
+	 */
 	public static final int LIFORECLAIM     = MDBX_LIFORECLAIM    ;
-	/** @see JNI#MDBX_PAGEPERTURB */
+	/**
+	 * Fill released pages with garbage, for debugging.
+	 *
+	 * @see JNI#MDBX_PAGEPERTURB
+	 */
 	public static final int PAGEPERTURB     = MDBX_PAGEPERTURB    ;
-	/** @see JNI#MDBX_SYNC_DURABLE */
+	/**
+	 * Flush each commit to disk. This is the default.
+	 *
+	 * @see JNI#MDBX_SYNC_DURABLE
+	 */
 	public static final int SYNCDURABLE     = MDBX_SYNC_DURABLE   ;
-	/** @see JNI#MDBX_NOMETASYNC */
+	/**
+	 * Leave out the flush of the meta page after a commit.
+	 *
+	 * @see JNI#MDBX_NOMETASYNC
+	 */
 	public static final int NOMETASYNC      = MDBX_NOMETASYNC     ;
-	/** @see JNI#MDBX_SAFE_NOSYNC */
+	/**
+	 * Do not flush commits at once, but keep the last steady state intact.
+	 *
+	 * @see JNI#MDBX_SAFE_NOSYNC
+	 */
 	public static final int SAFENOSYNC      = MDBX_SAFE_NOSYNC    ;
-	/** @see JNI#MDBX_MAPASYNC */
+	/**
+	 * Use asynchronous flushes with a writable map.
+	 *
+	 * @see JNI#MDBX_MAPASYNC
+	 */
 	@Deprecated
 	public static final int MAPASYNC        = MDBX_MAPASYNC       ;
-	/** @see JNI#MDBX_UTTERLY_NOSYNC */
+	/**
+	 * Flush nothing. A system crash can destroy the database.
+	 *
+	 * @see JNI#MDBX_UTTERLY_NOSYNC
+	 */
 	public static final int UTTERLY_NOSYNC  = MDBX_UTTERLY_NOSYNC ;
 }

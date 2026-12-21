@@ -118,7 +118,18 @@ Found after the first upload, 2026-12-21, and fixed before publishing:
   freed callback. 7 of 125 runs crashed; after the fix 0 of 159, and the linux64 module passes its 59 tests. The
   library itself keeps its logger callback in the global arena and was not affected.
 
-The Portal validated the first upload (2026-12-21). It lacks the license files, so drop it there and upload again.
+The Portal validated the first upload (2026-12-21). It lacks the license files, so drop it there and upload again. The
+second upload, with those files, was validated too, but was held back for the two points below; drop it as well.
+
+Added the same day, for a third upload:
+- **Javadoc.** The public classes had about 1,000 gaps. They are now documented from the code, the existing comments
+  and libmdbx's `mdbx.h` (`e302152`). Only comments changed: the sources without their comments are identical. The
+  internal packages `com.castortech.mdbxjni.ffm` and `ffm.gen` are left out of the Javadoc jar. The warnings that remain
+  are for classes without an explicit constructor. 73 `JNI` functions are marked as always throwing
+  `UnsupportedOperationException`, because the FFM bridge does not implement them.
+- **Sun license.** `UnsignedInt8`, `16`, `32` and `64` come from Sun's WBEM Services under the Sun Industry Standards
+  Source License 1.2, which wants a copy and a notice with the sources. Both are now in `src/legal/META-INF/wbem`. The
+  license text is the SPDX copy. The pom still names Apache 2.0 only.
 
 ## Release steps (once your setup is done)
 

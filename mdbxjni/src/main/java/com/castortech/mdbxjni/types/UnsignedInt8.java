@@ -80,6 +80,8 @@ public class UnsignedInt8 extends Number {
 	/**
 	 * Constructor creates an unsigned 8-bit integer object for the specified array of bytes. Only the bottom 8
 	 * bits are considered.
+	 *
+	 * @param bval the bytes, highest byte first
 	 */
 	public UnsignedInt8(byte[] bval) throws NumberFormatException {
 		this(new BigInteger(bval).shortValue());

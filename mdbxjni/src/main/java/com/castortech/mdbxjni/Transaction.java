@@ -56,7 +56,7 @@ public class Transaction extends NativeObject implements Closeable {
 	}
 
 	/**
-	 * @return true if the transaction is read only
+	 * {@return true if the transaction is read only}
 	 */
 	public boolean isReadOnly() {
 		return readOnly;
@@ -141,17 +141,17 @@ public class Transaction extends NativeObject implements Closeable {
 		return rc == MDBX_RESULT_TRUE;
 	}
 
-	/** @return true if the transaction is currently parked */
+	/** {@return true if the transaction is currently parked} */
 	public boolean isParked() {
 		return (getFlags() & MDBX_TXN_PARKED) != 0;
 	}
 
-	/** @return true if the transaction is parked and will unpark itself on the next data access */
+	/** {@return true if the transaction is parked and will unpark itself on the next data access} */
 	public boolean isAutoUnpark() {
 		return (getFlags() & MDBX_TXN_AUTOUNPARK) != 0;
 	}
 
-	/** @return true if the transaction was parked and then ousted by a writer */
+	/** {@return true if the transaction was parked and then ousted by a writer} */
 	public boolean isOusted() {
 		return (getFlags() & MDBX_TXN_OUSTED) != 0;
 	}
@@ -171,6 +171,11 @@ public class Transaction extends NativeObject implements Closeable {
 		return rc == MDBX_SUCCESS;
 	}
 
+	/**
+	 * Releases all cursors of this transaction.
+	 *
+	 * @return the result of libmdbx, unchecked
+	 */
 	public int releaseCursors() {
 		return mdbx_txn_release_all_cursors(pointer(), 0);
 	}
@@ -206,6 +211,11 @@ public class Transaction extends NativeObject implements Closeable {
 		}
 	}
 
+	/**
+	 * Commits this transaction, as {@link #commit()} does, and reports how long each stage took.
+	 *
+	 * @return the latency of each stage, or null if the transaction had already ended
+	 */
 	public CommitLatency commitWithLatency() {
 		if (self != 0) {
 			try {
@@ -266,30 +276,39 @@ public class Transaction extends NativeObject implements Closeable {
 		}
 	}
 
+	/** Marks this transaction as broken. It keeps its handle and locks, but can then only be aborted. */
 	public void broken() {
 		checkErrorCode(env, this, mdbx_txn_break(pointer()));
 	}
 
+	/**
+	 * Returns information about this transaction.
+	 *
+	 * @param scanRlt true to also scan the reader table, which some of the reader and space figures need
+	 * @return the information
+	 */
 	public TxnInfo info(boolean scanRlt) {
 		MDBX_txn_info rc = new MDBX_txn_info();
 		checkErrorCode(env, this, mdbx_txn_info(pointer(), rc, scanRlt ? 1 : 0));
 		return new TxnInfo(rc);
 	}
 
+	/** {@return the {@code MDBX_TXN_*} flags of this transaction} */
 	public int getFlags() {
 		return mdbx_txn_flags(pointer());
 	}
 
 	/**
-	 * @return pointer to user context
+	 * {@return pointer to user context}
 	 */
 	public long getUserContext() {
 		return mdbx_txn_get_userctx(pointer());
 	}
 
 	/**
-	 * Sets the user context to the supplied context native object
-	 * @param ctx
+	 * Sets the user context of this transaction.
+	 *
+	 * @param ctx the context; ignored if null
 	 */
 	public void setUserContext(NativeObject ctx) {
 		if (ctx != null) {
@@ -297,12 +316,16 @@ public class Transaction extends NativeObject implements Closeable {
 		}
 	}
 
-	/** @see #logData */
+	/** {@return the object set with {@link #setLogData(Object)}, or null} */
 	public Object getLogData() {
 		return logData;
 	}
 
-	/** @see #logData */
+	/**
+	 * Attaches an object to this transaction for the application's own logging.
+	 *
+	 * @param logData the object, or null
+	 */
 	public void setLogData(Object logData) {
 		this.logData = logData;
 	}

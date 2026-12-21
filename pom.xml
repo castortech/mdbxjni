@@ -95,7 +95,7 @@
 	<build>
 		<defaultGoal>install</defaultGoal>
 
-		<!-- Every jar carries our license and libmdbx's LICENSE, NOTICE and COPYRIGHT, which its license requires.
+		<!-- Every jar carries our license, and the license and notices of libmdbx and of the WBEM Services classes.
 			 A module that declares its own resources must list src/legal itself. -->
 		<resources>
 			<resource>
@@ -131,7 +131,7 @@
 					<configuration>
 						<source>${maven.compiler.source}</source>
 						<encoding>${project.build.sourceEncoding}</encoding>
-						<excludePackageNames>*.internal</excludePackageNames>
+						<excludePackageNames>*.internal,com.castortech.mdbxjni.ffm,com.castortech.mdbxjni.ffm.*</excludePackageNames>
 					</configuration>
 				</plugin>
 				<plugin>
@@ -229,7 +229,7 @@
 					<encoding>UTF-8</encoding>
 					<locale>en_US</locale>
 					<linksource>true</linksource>
-					<excludePackageNames>*.internal</excludePackageNames>
+					<excludePackageNames>*.internal,com.castortech.mdbxjni.ffm,com.castortech.mdbxjni.ffm.*</excludePackageNames>
 				</configuration>
 			</plugin>
 		</plugins>
@@ -263,7 +263,7 @@
 					<encoding>UTF-8</encoding>
 					<locale>en_US</locale>
 					<linksource>true</linksource>
-					<excludePackageNames>*.internal</excludePackageNames>
+					<excludePackageNames>*.internal,com.castortech.mdbxjni.ffm,com.castortech.mdbxjni.ffm.*</excludePackageNames>
 				</configuration>
 			</plugin>
 			<plugin>

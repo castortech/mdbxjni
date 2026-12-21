@@ -43,6 +43,7 @@ import java.math.BigInteger;
 public class UnsignedInt32 extends Number {
 	static final long serialVersionUID = 200;
 
+	/** The number, in a type that can hold all its values. */
 	private Long value;
 
 	/**
@@ -58,6 +59,8 @@ public class UnsignedInt32 extends Number {
 	/**
 	 * Constructor creates an unsigned 32-bit integer object for the specified array of bytes. Only the bottom
 	 * 32 bits are considered.
+	 *
+	 * @param bval the bytes, highest byte first
 	 */
 	public UnsignedInt32(byte[] bval) throws NumberFormatException {
 		long a = new BigInteger(bval).longValue();
@@ -69,12 +72,17 @@ public class UnsignedInt32 extends Number {
 		value = Long.valueOf(a);
 	}
 
+	/** Tells {@link #UnsignedInt32(byte[], boolean)} that the lowest byte comes first. */
 	public static boolean IsLittleEndian = false;
+	/** Tells {@link #UnsignedInt32(byte[], boolean)} that the highest byte comes first. */
 	public static boolean IsBigEndian = true;
 
 	/**
 	 * Constructor creates an unsigned 32-bit integer object for the specified array of bytes. Only the bottom
 	 * 32 bits are considered.
+	 *
+	 * @param bval the bytes; reversed in place if the lowest byte comes first
+	 * @param isBigEndian true if the highest byte comes first
 	 */
 	public UnsignedInt32(byte[] bval, boolean isBigEndian) throws NumberFormatException {
 		if (!isBigEndian) {
@@ -93,6 +101,8 @@ public class UnsignedInt32 extends Number {
 	/**
 	 * Constructor creates an unsigned 32-bit integer object for the specified long value. Only the bottom 32
 	 * bits are considered.
+	 *
+	 * @param a the number
 	 */
 	public UnsignedInt32(long a) {
 		if ((a < MIN_VALUE) || (a > MAX_VALUE)) {
@@ -105,6 +115,8 @@ public class UnsignedInt32 extends Number {
 	/**
 	 * Constructor creates an unsigned 32-bit integer object for the specified string. Only the bottom 32 bits
 	 * are considered.
+	 *
+	 * @param a the number as text
 	 */
 	public UnsignedInt32(String a) throws NumberFormatException {
 		Long temp = Long.valueOf(a);
@@ -166,6 +178,7 @@ public class UnsignedInt32 extends Number {
 	}
 
 	// little endian
+	/** {@return this number as 4 bytes, lowest byte first} */
 	public byte[] byteArrayValue() {
 		long l = longValue();
 		byte[] buf = new byte[4];
