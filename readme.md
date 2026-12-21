@@ -1,136 +1,233 @@
 # MDBX FFM
 
-## Description
+MDBX FFM is a Java interface to [libmdbx](https://libmdbx.dqdkfa.ru/), a fast, compact, embedded key-value
+database with ACID transactions. Keys and values are byte arrays, and keys are kept in order.
 
-MDBX FFM gives you a Java 25+ interface to the 
-[libmdbx](https://gitflic.ru/project/erthink/libmdbx) library
-which is a fast key-value storage library written for ReOpenLDAP project
-that provides an ordered mapping from string keys to string values.
+It calls libmdbx through Java's Foreign Function and Memory API (FFM). There is no JNI code and no C glue library to
+build: the jars contain Java classes and the unmodified libmdbx shared library.
 
-## Using Prebuilt Jar
+## Requirements
 
-The prebuilt binary jars only work on 64 bit machines.
+- Java 25 or later.
+- Windows or Linux on x86-64.
+- `--enable-native-access=ALL-UNNAMED` on the `java` command line. Java warns when it is missing, and a future Java
+  release will refuse the native calls without it.
 
-### License
+## Getting it
 
-This project is licensed under the [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.html) and so is the `libmdbx` library included in the binary jars. Its `LICENSE`, `NOTICE` and `COPYRIGHT` files are in each jar under `META-INF/libmdbx`.
+From Maven Central:
 
-### Downloading the Jar
-
-Just add the following jar to your java project:
-[mdbxjni-all-99-master-SNAPSHOT.jar](http://repo.fusesource.com/nexus/service/local/artifact/maven/redirect?r=snapshots&g=org.fusesource.lmdbjni&a=lmdbjni-all&v=99-master-SNAPSHOT&e=jar)
-
-### Using as a Maven Dependency
-
-You just need to add the following dependency and repository to your Maven `pom.xml`.
 ```xml
-    <dependencies>
-      <dependency>
-        <groupId>com.castortech.mdbxjni</groupId>
-        <artifactId>mdbxjni-all</artifactId>
-        <version>99-master-SNAPSHOT</version>
-      </dependency>
-    </dependencies>
-    ...
-    <repositories>
-        <repository>
-          <id>fusesource.nexus.snapshot</id>
-          <name>Castor Technology Community Snapshot Repository</name>
-          <url>http://repo.fusesource.com/nexus/content/groups/public-snapshots</url>
-        </repository>
-    </repositories>
+<dependency>
+  <groupId>com.castortech.mdbx</groupId>
+  <artifactId>mdbx-ffm-all</artifactId>
+  <version>0.14.4-2</version>
+</dependency>
 ```
-## API Usage:
 
-The [Javadocs](http://mdbxjni.fusesource.org/maven/99-master-SNAPSHOT/apidocs/org/fusesource/lmdbjni/package-summary.html) 
-don't have too many details yet.  Please send patches to improve them!
+| Artifact | Contents |
+|---|---|
+| `mdbx-ffm-all` | The Java classes and the native libraries for both platforms. The simplest choice. |
+| `mdbx-ffm` | The Java classes only. |
+| `mdbx-ffm-win64` | `mdbx.dll`, and depends on `mdbx-ffm`. |
+| `mdbx-ffm-linux64` | `libmdbx.so`, and depends on `mdbx-ffm`. |
 
-Recommended Package imports:
+The version is the libmdbx version followed by the release number of this project. The jars are also OSGi bundles, and
+are attached to the [GitHub releases](https://github.com/castortech/mdbxjni/releases).
+
+The native library is unpacked from the jar to a temporary directory when it is first used. To use your own build of
+libmdbx instead, set `-Dmdbx.lib=<path to the library file>` or `-Dmdbx.lib.dir=<its directory>`.
+
+### Coming from mdbxjni
+
+This project used to be called mdbxjni and used JNI. The Java packages are still `com.castortech.mdbxjni`, so existing
+code keeps its imports. What changes is the Maven coordinates (`com.castortech.mdbxjni:mdbxjni*` became
+`com.castortech.mdbx:mdbx-ffm*`), the minimum Java version, and the `--enable-native-access` option.
+
+## Using it
+
+The examples use these imports:
+
 ```java
-    import com.castortech.mdbxjni.*;
-    import static com.castortech.mdbxjni.Constants.*;
+import com.castortech.mdbxjni.*;
+import static com.castortech.mdbxjni.Constants.*;
 ```
-Opening and closing the database.
+
+`bytes()` and `string()` come from `Constants` and convert between `String` and UTF-8 bytes.
+
+### Opening a database
+
+An `Env` is one database file, and can hold several named databases. The default limit is one; raise it with
+`setMaxDbs` before opening the environment.
+
 ```java
-    Env env = new Env();
-    try {
-      env.open("/tmp/mydb");
-      Database db = env.openDatabase("foo");
-      
-      ... // use the db
-      db.close();
-    } finally {
-      // Make sure you close the env to avoid resource leaks.
-      env.close();
-    }
-```
-Putting, Getting, and Deleting key/values.
-```java 
+try (Env env = new Env()) {
+  env.setMaxDbs(4);
+  env.open("mydb");
+
+  try (Database db = env.openDatabase("cities")) {
     db.put(bytes("Tampa"), bytes("rocks"));
     String value = string(db.get(bytes("Tampa")));
+    System.out.println(value);
     db.delete(bytes("Tampa"));
+  }
+}
 ```
-Performing Atomic/Transacted Updates:
-```java
-    Transaction tx = env.createTransaction();
-    boolean ok = false;
-    try {
-      db.delete(tx, bytes("Denver"));
-      db.put(tx, bytes("Tampa"), bytes("green"));
-      db.put(tx, bytes("London"), bytes("red"));
-      ok = true;
-    } finally {
-      // Make sure you either commit or rollback to avoid resource leaks.
-      if( ok ) {
-        tx.commit();
-      } else {
-        tx.abort();
-      }
-    }
-```
-Working against a Snapshot view of the Database:
-```java
-    // create a read-only transaction...
-    Transaction tx = env.createTransaction(true);
-    try {
-      
-      // All read operations will now use the same 
-      // consistent view of the data.
-      ... = db.db.openCursor(tx);
-      ... = db.get(tx, bytes("Tampa"));
 
-    } finally {
-      // Make sure you commit the transaction to avoid resource leaks.
-      tx.commit();
-    }
-```
-Iterating key/values:
-```java
-    Transaction tx = env.createTransaction(true);
-    try {
-      Cursor cursor = db.openCursor(tx);
-      try {
-        for( Entry entry = cursor.get(FIRST); entry !=null; entry = cursor.get(NEXT) ) {
-            String key = string(entry.getKey());
-            String value = string(entry.getValue());
-            System.out.println(key+" = "+value);
-        }
-      } finally {
-        // Make sure you close the cursor to avoid leaking resources.
-        cursor.close();
-      }
+`get` returns `null` when the key is not there. Each of these calls runs in a transaction of its own.
 
-    } finally {
-      // Make sure you commit the transaction to avoid resource leaks.
-      tx.commit();
-    }
-```
-Using a memory pool to make native memory allocations more efficient:
+Use an `EnvConfig` to set the size limits and other options:
+
 ```java
-    Env.pushMemoryPool(1024 * 512);
-    try {
-        // .. work with the DB in here, 
-    } finally {
-        Env.popMemoryPool();
-    }
+EnvConfig config = new EnvConfig();
+config.setMaxDbs(4);
+config.setMapUpper(10L * 1024 * 1024 * 1024); // may grow to 10 GB
+
+try (Env env = new Env()) {
+  env.open("mydb", config);
+}
 ```
+
+Open an environment once per process and share it between threads.
+
+### Transactions
+
+All the changes in a write transaction are applied together, or not at all. Closing a transaction that was not
+committed aborts it.
+
+```java
+try (Transaction tx = env.createWriteTransaction()) {
+  db.delete(tx, bytes("Denver"));
+  db.put(tx, bytes("Tampa"), bytes("green"));
+  db.put(tx, bytes("London"), bytes("red"));
+  tx.commit();
+}
+```
+
+There is one write transaction at a time per environment; others wait for it. Begin and end it on the same thread.
+
+A read transaction sees one consistent snapshot, whatever is written meanwhile, and does not block writers:
+
+```java
+try (Transaction tx = env.createReadTransaction()) {
+  String tampa = string(db.get(tx, bytes("Tampa")));
+  String london = string(db.get(tx, bytes("London")));
+  System.out.println(tampa + " " + london);
+}
+```
+
+### Iterating
+
+```java
+try (Transaction tx = env.createReadTransaction();
+    Cursor cursor = db.openCursor(tx)) {
+  for (Entry entry = cursor.get(FIRST); entry != null; entry = cursor.get(NEXT)) {
+    System.out.println(string(entry.getKey()) + " = " + string(entry.getValue()));
+  }
+}
+```
+
+### Secondary databases
+
+A secondary database is an index that is kept up to date when the primary one is written through this API. Its keys come
+from your `SecondaryKeyCreator`.
+
+```java
+SecondaryDbConfig byColor = new SecondaryDbConfig();
+byColor.setCreate(true);
+byColor.setDupSort(true); // several cities can have the same color
+byColor.setKeyCreator((secondary, key, value) -> value);
+
+SecondaryDatabase colors = env.openSecondaryDatabase(db, "cities-by-color", byColor);
+db.put(bytes("Paris"), bytes("blue"));
+
+try (Transaction tx = env.createReadTransaction();
+    SecondaryCursor cursor = colors.openSecondaryCursor(tx)) {
+  DatabaseEntry color = new DatabaseEntry(bytes("blue"));
+  DatabaseEntry city = new DatabaseEntry();
+  DatabaseEntry value = new DatabaseEntry();
+  if (cursor.get(CursorOp.SET, color, city, value) == OperationStatus.SUCCESS) {
+    System.out.println(string(city.getData()));
+  }
+}
+```
+
+Keep the secondary database open for as long as you write to the primary one: writes to the primary fail once its
+secondary has been closed.
+
+### Long-lived readers
+
+libmdbx cannot reuse the space of any version newer than the oldest one still being read, so a read transaction that
+stays open makes the file grow while others write. See
+[the libmdbx documentation](https://libmdbx.dqdkfa.ru/docs/en/overview/restrictions.html#mvcc-and-long-lived-readers).
+
+Move a read transaction to the latest data:
+
+```java
+try (Transaction tx = env.createReadTransaction()) {
+  // ... read ...
+  tx.refresh();
+  // ... read newer data ...
+}
+```
+
+Or park it while it is idle. A writer that needs the space may then take its snapshot away:
+
+```java
+try (Transaction tx = env.createReadTransaction()) {
+  tx.park(false);
+  // ... idle ...
+  boolean restarted = tx.unpark(true); // true: the snapshot was taken, and tx now reads a newer one
+  System.out.println(restarted);
+}
+```
+
+To find the readers that hold space back, and to decide what happens when they fill the database:
+
+```java
+for (ReaderInfo reader : env.readerList()) {
+  System.out.println("pid " + reader.pid() + " is " + reader.lag() + " transactions behind");
+}
+env.readerCheck(); // clears the readers of processes that died
+
+env.setHandleSlowReaders(reader -> {
+  System.err.println("Reader in process " + reader.pid() + " retains " + reader.retainedBytes() + " bytes");
+  return HandleSlowReaders.Action.GIVE_UP; // the write fails; RETRY tries again
+});
+```
+
+### Memory pool
+
+Calls need short-lived native memory for their keys and values. A pool, kept per thread, makes that cheaper in a loop:
+
+```java
+Env.pushMemoryPool(1024 * 512);
+try {
+  for (int i = 0; i < 1000; i++) {
+    db.put(bytes("city-" + i), bytes("red"));
+  }
+}
+finally {
+  Env.popMemoryPool();
+}
+```
+
+### Errors
+
+A failed libmdbx call throws `MDBXException`, which has the libmdbx error code.
+
+## Building
+
+Building needs JDK 25 and Maven. The native libraries are not built here: they are taken from a libmdbx checkout next
+to this one (`../libmdbx`), `bin/Release/mdbx.dll` for Windows and `libmdbx.so` for Linux.
+
+```shell
+mvn clean install                                        # the Java classes, with the tests
+mvn clean install -DskipTests -P win64,linux64,all       # the native and all-in-one jars too
+```
+
+## License
+
+This project is licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.html), and
+so is the libmdbx library included in the binary jars. Its `LICENSE`, `NOTICE` and `COPYRIGHT` files are in each jar
+under `META-INF/libmdbx`.
