@@ -83,6 +83,7 @@
 		<developer>
 			<id>alpic</id>
 			<name>Alain Picard</name>
+			<organization>Castor Technologies Inc.</organization>
 			<timezone>GMT-5</timezone>
 		</developer>
 	</developers>
