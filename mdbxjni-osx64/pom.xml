@@ -19,20 +19,20 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>com.castortech.mdbxjni</groupId>
-		<artifactId>mdbxjni-project</artifactId>
-		<version>0.14.4-SNAPSHOT</version>
+		<groupId>com.castortech.mdbx</groupId>
+		<artifactId>mdbx-ffm-project</artifactId>
+		<version>0.14.4-2-SNAPSHOT</version>
 	</parent>
 
-	<artifactId>mdbxjni-osx64</artifactId>
+	<artifactId>mdbx-ffm-osx64</artifactId>
 
 	<name>${project.artifactId}</name>
-	<description>The mdbxjni OS X 64 bit native libraries</description>
+	<description>MDBX FFM: the libmdbx native library for macOS x86-64 (libmdbx.dylib).</description>
 
 	<dependencies>
 		<dependency>
-			<groupId>com.castortech.mdbxjni</groupId>
-			<artifactId>mdbxjni</artifactId>
+			<groupId>com.castortech.mdbx</groupId>
+			<artifactId>mdbx-ffm</artifactId>
 			<version>${project.parent.version}</version>
 		</dependency>
 		<dependency>
@@ -45,6 +45,7 @@
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
 			<version>${guava-version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 

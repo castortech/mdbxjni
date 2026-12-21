@@ -19,20 +19,27 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>com.castortech.mdbxjni</groupId>
-		<artifactId>mdbxjni-project</artifactId>
-		<version>0.14.4-SNAPSHOT</version>
+		<groupId>com.castortech.mdbx</groupId>
+		<artifactId>mdbx-ffm-project</artifactId>
+		<version>0.14.4-2-SNAPSHOT</version>
 	</parent>
 
-	<artifactId>mdbxjni-win64</artifactId>
+	<artifactId>mdbx-ffm-win64</artifactId>
 
 	<name>${project.artifactId}</name>
-	<description>The mdbxjni Windows 64 bit native libraries</description>
+	<description>MDBX FFM: the libmdbx native library for Windows x86-64 (mdbx.dll).</description>
+
+	<!-- Release mdbx.dll by default; -P debug picks bin/Debug. Not done with activeByDefault, which turns off
+		 as soon as any other profile of this pom (such as central) is activated. -->
+	<properties>
+		<windowsConfigMode>release</windowsConfigMode>
+		<directorySuffix>Release</directorySuffix>
+	</properties>
 
 	<dependencies>
 		<dependency>
-			<groupId>com.castortech.mdbxjni</groupId>
-			<artifactId>mdbxjni</artifactId>
+			<groupId>com.castortech.mdbx</groupId>
+			<artifactId>mdbx-ffm</artifactId>
 			<version>${project.parent.version}</version>
 		</dependency>
 		<dependency>
@@ -45,6 +52,7 @@
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
 			<version>${guava-version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -62,9 +70,6 @@
 				<windowsConfigMode>release</windowsConfigMode>
 				<directorySuffix>Release</directorySuffix>
 			</properties>
-			<activation>
-				<activeByDefault>true</activeByDefault>
-			</activation>
 		</profile>
 <!--		<profile>-->
 <!--			<id>asan</id>-->
@@ -110,6 +115,42 @@
 <!--				</plugins>-->
 <!--			</build>-->
 <!--		</profile>-->
+		<!-- Maven Central needs -sources and -javadoc jars; this artifact has neither, so ship the placeholder README. -->
+		<profile>
+			<id>central</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-jar-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>placeholder-sources</id>
+								<phase>package</phase>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<classifier>sources</classifier>
+									<classesDirectory>${project.basedir}/../src/placeholder</classesDirectory>
+								</configuration>
+							</execution>
+							<execution>
+								<id>placeholder-javadoc</id>
+								<phase>package</phase>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<classifier>javadoc</classifier>
+									<classesDirectory>${project.basedir}/../src/placeholder</classesDirectory>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 	</profiles>
 
 	<build>

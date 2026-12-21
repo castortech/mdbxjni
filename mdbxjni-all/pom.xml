@@ -19,32 +19,47 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>com.castortech.mdbxjni</groupId>
-		<artifactId>mdbxjni-project</artifactId>
-		<version>0.14.4-SNAPSHOT</version>
+		<groupId>com.castortech.mdbx</groupId>
+		<artifactId>mdbx-ffm-project</artifactId>
+		<version>0.14.4-2-SNAPSHOT</version>
 	</parent>
 
-	<artifactId>mdbxjni-all</artifactId>
+	<artifactId>mdbx-ffm-all</artifactId>
 	<packaging>bundle</packaging>
 
 	<name>${project.artifactId}</name>
-	<description>An uber jar which contains the mdbxjni Windows and Linux platform libraries and dependencies</description>
+	<description>MDBX FFM in one jar: the Java classes plus the libmdbx natives for Windows and Linux x86-64.</description>
 
+	<!-- The core classes and both natives are inlined into this jar, so they are optional here: users of
+		 mdbx-ffm-all must not get them a second time. Their own dependencies are declared directly. -->
 	<dependencies>
 		<dependency>
-			<groupId>com.castortech.mdbxjni</groupId>
-			<artifactId>mdbxjni</artifactId>
+			<groupId>com.castortech.mdbx</groupId>
+			<artifactId>mdbx-ffm</artifactId>
 			<version>${project.parent.version}</version>
+			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>com.castortech.mdbxjni</groupId>
-			<artifactId>mdbxjni-linux64</artifactId>
+			<groupId>com.castortech.mdbx</groupId>
+			<artifactId>mdbx-ffm-linux64</artifactId>
 			<version>${project.parent.version}</version>
+			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>com.castortech.mdbxjni</groupId>
-			<artifactId>mdbxjni-win64</artifactId>
+			<groupId>com.castortech.mdbx</groupId>
+			<artifactId>mdbx-ffm-win64</artifactId>
 			<version>${project.parent.version}</version>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>${slf4j-version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-pool2</artifactId>
+			<version>2.12.1</version>
 		</dependency>
 	</dependencies>
 
@@ -68,7 +83,7 @@
 						<Implementation-Title>MDBX FFM</Implementation-Title>
 						<Implementation-Version>${project.version}</Implementation-Version>
 						<Embed-Dependency>
-							*;groupId=com.castortech.mdbxjni;inline=true,
+							*;groupId=com.castortech.mdbx;inline=true,
 						</Embed-Dependency>
 						<Embed-Transitive>true</Embed-Transitive>
 						<Bundle-NativeCode>
@@ -80,4 +95,43 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- Maven Central needs -sources and -javadoc jars; this artifact has neither, so ship the placeholder README. -->
+		<profile>
+			<id>central</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-jar-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>placeholder-sources</id>
+								<phase>package</phase>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<classifier>sources</classifier>
+									<classesDirectory>${project.basedir}/../src/placeholder</classesDirectory>
+								</configuration>
+							</execution>
+							<execution>
+								<id>placeholder-javadoc</id>
+								<phase>package</phase>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<classifier>javadoc</classifier>
+									<classesDirectory>${project.basedir}/../src/placeholder</classesDirectory>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>
