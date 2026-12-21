@@ -231,3 +231,7 @@ mvn clean install -DskipTests -P win64,linux64,all       # the native and all-in
 This project is licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.html), and
 so is the libmdbx library included in the binary jars. Its `LICENSE`, `NOTICE` and `COPYRIGHT` files are in each jar
 under `META-INF/libmdbx`.
+
+The classes `UnsignedInt8`, `UnsignedInt16`, `UnsignedInt32` and `UnsignedInt64` come from Sun's WBEM Services. Their
+source code is available under the Sun Industry Standards Source License 1.2, which is in each jar under
+`META-INF/wbem`.

@@ -1,0 +1,9 @@
+The classes UnsignedInt8, UnsignedInt16, UnsignedInt32 and UnsignedInt64 in the package
+com.castortech.mdbxjni.types come from WBEM Services, and have been modified.
+
+Portions created by Sun Microsystems, Inc. are Copyright (C) 2001 Sun Microsystems, Inc.
+All Rights Reserved.
+
+Their source code is available under the terms of the Sun Industry Standards Source License
+Version 1.2, in the file LICENSE next to this one. It is in the sources jar of mdbx-ffm and at
+https://github.com/castortech/mdbxjni.
