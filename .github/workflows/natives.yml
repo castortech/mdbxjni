@@ -1,5 +1,6 @@
 # Builds libmdbx and its tools for each system from the commit in .github/libmdbx.env, runs the Java tests with them,
-# builds all jars and tries the finished all-in-one jar. A v* tag also makes a draft release with the jars and tools.
+# builds all jars and tries the finished all-in-one jar. A v* tag also makes a draft release with the jars and tools
+# and, once approved, uploads the jars to Maven Central.
 # See plans/2026-12-21-github-actions-natives.md.
 name: natives
 
@@ -15,7 +16,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 defaults:
   run:
@@ -174,7 +175,9 @@ jobs:
           merge-multiple: true
       - name: The tag must be the version in the pom
         if: github.ref_type == 'tag'
-        run: '[ "$GITHUB_REF_NAME" = "v$(sed -n "s|^\t<version>\(.*\)</version>|\1|p" pom.xml | head -1)" ]'
+        run: |
+          case "$GITHUB_REF_NAME" in *-SNAPSHOT) echo "::error::A release cannot be a snapshot"; exit 1;; esac
+          [ "$GITHUB_REF_NAME" = "v$(sed -n "s|^\t<version>\(.*\)</version>|\1|p" pom.xml | head -1)" ]
       - name: Build all jars
         run: |
           mvn -B -ntp package -P win64,linux64,osx64,all -Dmaven.test.skip=true "-Dmdbx.native.dir=$GITHUB_WORKSPACE/native"
@@ -248,3 +251,41 @@ jobs:
           cat SHA256SUMS
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "MDBX FFM ${GITHUB_REF_NAME#v}" --notes "Draft made by the natives workflow. Add the release notes."
+
+  # Signs the jars and uploads them to the Central Portal, where they wait until somebody presses Publish.
+  # Off until the repository variable CENTRAL_UPLOAD is "true". The secrets belong to the environment "maven-central",
+  # which must require a reviewer and allow only v* tags. No Maven cache here: other runs can write to it.
+  central:
+    if: github.ref_type == 'tag' && vars.CENTRAL_UPLOAD == 'true'
+    needs: [test, jars, smoke, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: native
+          merge-multiple: true
+      - name: Build, sign and upload
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD MAVEN_GPG_KEY MAVEN_GPG_PASSPHRASE; do
+            [ -n "${!name}" ] || { echo "::error::Secret $name is missing in environment maven-central"; exit 1; }
+          done
+          mvn -B -ntp deploy -P central -Dmaven.test.skip=true -Dgpg.signer=bc \
+            "-Dmdbx.native.dir=$GITHUB_WORKSPACE/native"

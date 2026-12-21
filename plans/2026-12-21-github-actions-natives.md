@@ -68,9 +68,22 @@ files in `src/legal`.
 ## Still open
 
 - Which version to move to: `v0.14.5` (stable) or `v0.15.1`, once they are out. It does not hold up the steps above.
-- Whether GitHub should also sign and upload to Central. That needs the GPG key, its passphrase and the Portal token as
-  secrets, in a release job that waits for approval.
+- Turning on the Central upload from GitHub. The job exists but is off; see "Central upload from GitHub".
 - Linux on ARM. Not included; `MdbxLibrary` does not look at the processor type today.
+
+## Central upload from GitHub
+
+The `central` job runs on a `v*` tag after the tests, the jar checks and the draft release. It signs with the natives of
+the same run and uploads. Publishing on the Portal stays a manual step (`autoPublish=false`). To turn it on, in the
+settings of `castortech/mdbxjni`:
+
+1. Create the environment `maven-central`, with a required reviewer and only `v*` tags allowed.
+2. Add these secrets to that environment, not to the repository: `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (the Portal
+   token), `MAVEN_GPG_KEY` (the armored secret key) and `MAVEN_GPG_PASSPHRASE`.
+3. Add the repository variable `CENTRAL_UPLOAD` with the value `true`.
+
+The environment comes first: GitHub creates a missing one without any protection. Until step 3 the job is skipped, and
+`central-upload.sh` does the same from the PC.
 
 ## Outcome
 
@@ -83,7 +96,11 @@ In progress on branch `ci/natives`.
 - Its other failures were assumptions in the tests: Windows-only functions, 4 KB pages, and a default size limit that
   depends on the RAM. `InsertTest` now sets its own limit. On Windows the tests use the faster disk.
 - Run 2 (50832998682) passed 7 of the 8 test jobs. `InsertTest` on Apple silicon never started, because GitHub had no
-  machine free. It is still to be verified.
+  machine free.
+- Run 3 (50837342824) passed everything: all 8 test jobs, the jars check, and the `all` jar on Windows, Ubuntu 22.04 and
+  both kinds of Mac.
 - Added the macOS jar, `all` with three natives, the `jars` check, the `smoke` test of the finished `all` jar, the draft
-  release for `v*` tags, and `central-upload.sh`, which uses the natives from GitHub. Rehearsed on Windows only: the
-  jars check and the `all` jar work. The tag release and the new upload script have not been run.
+  release for `v*` tags, and `central-upload.sh`, which uses the natives from GitHub. The tag
+  release and the new upload script have not been run.
+- Added the `central` job, off for now. Its Maven command was rehearsed on Windows as version 0.14.4-3 with a throwaway
+  key and no upload: 21 files, all signatures valid. The job itself has not run on GitHub.
