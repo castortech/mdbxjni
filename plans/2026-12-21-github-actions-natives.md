@@ -41,7 +41,7 @@ server, and there is no macOS build.
   |---|---|---|
   | Windows x86-64 | `windows-2022` | `mdbx.dll` |
   | Linux x86-64 | `ubuntu-24.04`, in a `manylinux_2_28` container | `libmdbx.so`, glibc 2.28 or later |
-  | macOS 13 or later, Intel and Apple | `macos-15` | one universal `libmdbx.dylib` |
+  | macOS 13 or later, Intel and Apple | `macos-15-intel` | one universal `libmdbx.dylib` |
 
 - **Tools** (`mdbx_chk`, `stat`, `copy`, `dump`, `load`, `drop`, `defrag`) go in a zip for each system, for the GitHub
   release. They are not put in the jars.
@@ -112,5 +112,6 @@ In progress on branch `ci/natives`.
   no warm-up, and a small file that grows up to the same value sizes. The tests now check what they wrote; most did not.
   For timing, `TestRunner` or `-Dtiming=true` keeps the 1000 commits, the warm-up and the 2 GB map. With that the core
   and insert tests fit in one job per system, so a run needs two Mac test machines instead of four.
+- The macOS library is built on an Intel Mac, for both processor types. Only the tests need Apple silicon.
 - GitHub sometimes has no Apple silicon machine free and fails that job after 15 minutes without running it. "Re-run
   failed jobs" continues the run, also for a release.

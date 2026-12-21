@@ -39,7 +39,8 @@ jobs:
             container: quay.io/pypa/manylinux_2_28_x86_64
             library: libmdbx.so
           - system: osx64
-            runner: macos-15
+            # Builds for both processor types. GitHub often has no Apple silicon machine free.
+            runner: macos-15-intel
             library: libmdbx.dylib
             cmake: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
     runs-on: ${{ matrix.runner }}
@@ -98,6 +99,8 @@ jobs:
         run: |
           for file in native/libmdbx.dylib tools/mdbx_*; do
             lipo "$file" -verify_arch arm64 x86_64
+            # Apple silicon refuses unsigned code, and this machine cannot run that half to find out.
+            codesign --verify --architecture arm64 "$file"
             otool -L "$file"
           done
       - uses: actions/upload-artifact@v7
