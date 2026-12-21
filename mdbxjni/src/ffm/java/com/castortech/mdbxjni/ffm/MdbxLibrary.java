@@ -15,8 +15,6 @@ public final class MdbxLibrary {
 	/** Directory containing the libmdbx shared library. */
 	public static final String DIR_PROPERTY = "mdbx.lib.dir";
 
-	private static final String WINDOWS_DEFAULT = "C:\\ALPIC\\git\\libmdbx\\bin\\Release\\mdbx.dll";
-
 	private static boolean loaded;
 
 	private MdbxLibrary() {
@@ -55,8 +53,7 @@ public final class MdbxLibrary {
 		String name = libraryFileName();
 		File[] candidates = {
 				new File(cwd, "../../../libmdbx/bin/Release/" + name),
-				new File(cwd, "../../libmdbx/bin/Release/" + name),
-				new File(WINDOWS_DEFAULT)
+				new File(cwd, "../../libmdbx/bin/Release/" + name)
 		};
 		for (File candidate : candidates) {
 			if (candidate.isFile()) {

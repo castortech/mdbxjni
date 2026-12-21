@@ -1283,7 +1283,10 @@ public final class FfmCalls {
 
 	private static MethodHandle errnoHandle() {
 		SymbolLookup lookup = Linker.nativeLinker().defaultLookup();
-		MemorySegment symbol = lookup.find("_errno").or(() -> lookup.find("__errno_location")).orElse(null);
+		MemorySegment symbol = lookup.find("_errno") // Windows
+				.or(() -> lookup.find("__errno_location")) // Linux
+				.or(() -> lookup.find("__error")) // macOS
+				.orElse(null);
 		if (symbol == null) {
 			return null;
 		}

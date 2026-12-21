@@ -32,6 +32,8 @@
 	<!-- Release mdbx.dll by default; -P debug picks bin/Debug. Not done with activeByDefault, which turns off
 		 as soon as any other profile of this pom (such as central) is activated. -->
 	<properties>
+		<!-- Folder with the native library. -Dmdbx.native.dir=... takes it from elsewhere. -->
+		<mdbx.native.dir>${basedir}/../../libmdbx/bin/${directorySuffix}</mdbx.native.dir>
 		<windowsConfigMode>release</windowsConfigMode>
 		<directorySuffix>Release</directorySuffix>
 	</properties>
@@ -179,7 +181,7 @@
 							<overwrite>true</overwrite>
 							<resources>
 								<resource>
-									<directory>${basedir}/../../libmdbx/bin/${directorySuffix}</directory>
+									<directory>${mdbx.native.dir}</directory>
 <!--									<filtering>false</filtering>-->
 									<includes>
 										<include>mdbx.dll</include>

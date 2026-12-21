@@ -45,9 +45,6 @@ public class Setup {
 		}
 
 		File library = new File(path, isWindows() ? "mdbx.dll" : isMac() ? "libmdbx.dylib" : "libmdbx.so");
-		if (!library.isFile() && isWindows()) {
-			library = new File("C:\\ALPIC\\git\\libmdbx\\bin\\Release\\mdbx.dll");
-		}
 		if (library.isFile()) {
 			System.setProperty("mdbx.lib", library.getAbsolutePath());
 			System.setProperty("library.mdbx.path", library.getParentFile().getAbsolutePath());

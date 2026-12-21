@@ -29,6 +29,11 @@
 	<name>${project.artifactId}</name>
 	<description>MDBX FFM: the libmdbx native library for Linux x86-64 (libmdbx.so).</description>
 
+	<properties>
+		<!-- Folder with the native library. -Dmdbx.native.dir=... takes it from elsewhere. -->
+		<mdbx.native.dir>${basedir}/../../libmdbx</mdbx.native.dir>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>com.castortech.mdbx</groupId>
@@ -75,7 +80,7 @@
 							<overwrite>true</overwrite>
 							<resources>
 								<resource>
-									<directory>${basedir}/../../libmdbx/</directory>
+									<directory>${mdbx.native.dir}</directory>
 									<filtering>false</filtering>
 									<includes>
 										<include>libmdbx.so</include>
