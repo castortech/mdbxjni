@@ -109,13 +109,16 @@ Verified:
   pass. The default win64 jar holds the Release DLL (sha256 `8daa9a21...`) and `-P debug` the Debug DLL
   (`a28c6bed...`).
 
-Not fixed (predates this change): the linux64 and win64 modules rerun the core's test sources, and on Windows
-the linux64 fork dies after about 25 tests ("forked VM terminated without properly saying goodbye"). A clean
-checkout of the previous commit fails the same way. Native modules are built with `-DskipTests`, as for the GitHub
-release.
+Found after the first upload, 2026-12-21, and fixed before publishing:
+- **License files.** libmdbx is Apache 2.0, which requires its license and NOTICE to be passed on; no jar had them.
+  `src/legal` now holds our license and libmdbx's `LICENSE`, `NOTICE` and `COPYRIGHT` (from `e302152`, the commit of
+  the natives), packed into every jar under `META-INF`. Refresh them when libmdbx is upgraded.
+- **Crashing test.** The linux64 test JVM died on Windows, first put down to that module. The cause was
+  `FfmUpcallTest.logger`: `mdbx_setup_debug_nofmt` takes a NULL logger as "do not change", so libmdbx kept calling a
+  freed callback. 7 of 125 runs crashed; after the fix 0 of 159, and the linux64 module passes its 59 tests. The
+  library itself keeps its logger callback in the global arena and was not affected.
 
-Not checked: whether the Portal's own validation accepts the bundle. That needs the verified namespace and an
-upload (it waits for manual publishing, so it can be dropped on the Portal).
+The Portal validated the first upload (2026-12-21). It lacks the license files, so drop it there and upload again.
 
 ## Release steps (once your setup is done)
 

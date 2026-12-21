@@ -81,6 +81,9 @@
 					<include>**/*</include>
 				</includes>
 			</resource>
+			<resource>
+				<directory>${project.basedir}/../src/legal</directory>
+			</resource>
 		</resources>
 
 		<plugins>

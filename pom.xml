@@ -100,6 +100,17 @@
 	<build>
 		<defaultGoal>install</defaultGoal>
 
+		<!-- Every jar carries our license and libmdbx's LICENSE, NOTICE and COPYRIGHT, which its license requires.
+			 A module that declares its own resources must list src/legal itself. -->
+		<resources>
+			<resource>
+				<directory>${project.basedir}/src/main/resources</directory>
+			</resource>
+			<resource>
+				<directory>${project.basedir}/../src/legal</directory>
+			</resource>
+		</resources>
+
 		<pluginManagement>
 			<plugins>
 				<plugin>
