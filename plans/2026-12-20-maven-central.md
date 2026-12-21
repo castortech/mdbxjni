@@ -131,6 +131,13 @@ Added the same day, for a third upload:
   Source License 1.2, which wants a copy and a notice with the sources. Both are now in `src/legal/META-INF/wbem`. The
   license text is the SPDX copy. The pom still names Apache 2.0 only.
 
+**Published 2026-12-21:** `0.14.4-2`, built from `bf22b74` (tag `v0.14.4-2`), from the third upload. All 34 jars, poms and
+signatures on Maven Central are identical to the uploaded bundle, and Maven resolves `mdbx-ffm-all` and
+`mdbx-ffm-win64` with an empty local repository. The branch is now at `0.14.4-3-SNAPSHOT`.
+
+Left for a later release: 20 Javadoc warnings for classes without an explicit constructor, and the package version in
+the manifest of the `all` jar (`0.14.4`), which differs from the source (`0.14.4-2`).
+
 ## Release steps (once your setup is done)
 
 1. Set the release version in the six poms (`0.14.4-2`) and commit.
