@@ -28,6 +28,7 @@ import static com.castortech.mdbxjni.JNI.mdbx_dbi_open;
 import static com.castortech.mdbxjni.JNI.mdbx_dbi_open_ex;
 import static com.castortech.mdbxjni.JNI.mdbx_env_close;
 import static com.castortech.mdbxjni.JNI.mdbx_env_copy;
+import static com.castortech.mdbxjni.JNI.mdbx_env_copy2fd;
 import static com.castortech.mdbxjni.JNI.mdbx_env_create;
 import static com.castortech.mdbxjni.JNI.mdbx_env_get_flags;
 import static com.castortech.mdbxjni.JNI.mdbx_env_get_maxdbs;
@@ -53,6 +54,7 @@ import static com.castortech.mdbxjni.JNI.mdbx_env_stat_ex;
 import static com.castortech.mdbxjni.JNI.mdbx_env_sync;
 import static com.castortech.mdbxjni.JNI.mdbx_env_sync_ex;
 import static com.castortech.mdbxjni.JNI.mdbx_env_sync_poll;
+import static com.castortech.mdbxjni.JNI.mdbx_gc_info;
 import static com.castortech.mdbxjni.JNI.mdbx_reader_check;
 import static com.castortech.mdbxjni.JNI.mdbx_reader_list;
 import static com.castortech.mdbxjni.JNI.mdbx_thread_register;
@@ -64,6 +66,8 @@ import static com.castortech.mdbxjni.Util.checkErrorCode;
 
 import java.io.Closeable;
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -82,6 +86,7 @@ import org.slf4j.LoggerFactory;
 
 import com.castortech.mdbxjni.JNI.MDBX_build_info;
 import com.castortech.mdbxjni.JNI.MDBX_envinfo;
+import com.castortech.mdbxjni.JNI.MDBX_gc_info;
 import com.castortech.mdbxjni.JNI.MDBX_stat;
 import com.castortech.mdbxjni.JNI.MDBX_version_info;
 import com.castortech.mdbxjni.ffm.gen.mdbx_h;
@@ -413,6 +418,50 @@ public class Env extends NativeObject implements Closeable {
 			dest = new File(dest, "mdbx.dat");
 		}
 		checkErrorCode(this, mdbx_env_copy(pointer(), dest.getPath(), flags));
+	}
+
+	/**
+	 * Copies the environment to a stream, for example to compress it or send it elsewhere while the database
+	 * stays in use.
+	 * <p>
+	 * libmdbx writes the copy into an operating-system pipe, and a daemon thread writes what comes out of the pipe
+	 * to {@code out}. The stream is flushed but not closed. Like {@link #copy(String, int)}, the copy reads one
+	 * snapshot, so it can make the file grow if it runs while writers commit; use
+	 * {@link JNI#MDBX_CP_THROTTLE_MVCC} to let writers oust it instead.
+	 * <p>
+	 * libmdbx refuses to copy to a pipe a database that has leaked pages: the error comes back as an
+	 * {@link MDBXException}. Libraries before 0.14.4-253 write a wrong compacting copy to a pipe (libmdbx issue
+	 * 309), so {@link JNI#MDBX_CP_COMPACT} is refused with them.
+	 *
+	 * @param out the destination, written from another thread
+	 * @param flags {@code MDBX_CP_*} options, combined with OR ({@link JNI#MDBX_CP_DISPOSE_TXN} is not allowed)
+	 * @throws IOException if writing to {@code out} failed
+	 * @throws UnsupportedOperationException for {@link JNI#MDBX_CP_COMPACT} with a library that gets it wrong
+	 */
+	public void copy(OutputStream out, int flags) throws IOException {
+		checkArgNotNull(out, "out"); //$NON-NLS-1$
+		PipeCopy.checkFlags(flags);
+		int rc = PipeCopy.copy(out, fd -> mdbx_env_copy2fd(pointer(), fd, flags));
+		checkErrorCode(this, rc);
+	}
+
+	/**
+	 * Returns the state of the garbage collector and of the page usage, as seen by the given transaction. It
+	 * tells why the file grows: see {@link GcInfo}.
+	 * <p>
+	 * This scans the whole GC, so it can take some time on a large database.
+	 *
+	 * @param txn a transaction, read-only or not
+	 * @return the information; an empty GC gives zero GC pages
+	 */
+	public GcInfo gcInfo(Transaction txn) {
+		checkArgNotNull(txn, "txn"); //$NON-NLS-1$
+		MDBX_gc_info rc = new MDBX_gc_info();
+		int code = mdbx_gc_info(txn.pointer(), rc, 0, 0, 0);
+		if (code != mdbx_h.MDBX_NOTFOUND()) {
+			checkErrorCode(this, code);
+		}
+		return GcInfo.of(rc, info(txn).getDxbPageSize());
 	}
 
 	/**

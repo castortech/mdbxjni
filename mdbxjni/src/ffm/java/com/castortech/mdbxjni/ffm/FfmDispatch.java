@@ -249,7 +249,7 @@ public final class FfmDispatch {
 	}
 
 	public static int mdbx_txn_copy2pathname(long txn, String dest, int flags) {
-		throw new UnsupportedOperationException("mdbx_txn_copy2pathname");
+		return FfmCalls.mdbx_txn_copy2pathname(txn, dest, flags);
 	}
 
 	public static int mdbx_txn_copy2pathnameW(long txn, String dest, int flags) {
@@ -257,11 +257,11 @@ public final class FfmDispatch {
 	}
 
 	public static int mdbx_env_copy2fd(long env, long fd, int flags) {
-		throw new UnsupportedOperationException("mdbx_env_copy2fd");
+		return FfmCalls.mdbx_env_copy2fd(env, fd, flags);
 	}
 
 	public static int mdbx_txn_copy2fd(long txn, long fd, int flags) {
-		throw new UnsupportedOperationException("mdbx_txn_copy2fd");
+		return FfmCalls.mdbx_txn_copy2fd(txn, fd, flags);
 	}
 
 	public static int mdbx_env_stat(long env, MDBX_stat stat, long bytes) {

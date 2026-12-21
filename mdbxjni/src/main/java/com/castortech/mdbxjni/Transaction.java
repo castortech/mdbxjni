@@ -19,6 +19,9 @@
 package com.castortech.mdbxjni;
 
 import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +29,7 @@ import org.slf4j.LoggerFactory;
 import com.castortech.mdbxjni.JNI.MDBX_txn_info;
 
 import static com.castortech.mdbxjni.JNI.*;
+import static com.castortech.mdbxjni.Util.checkArgNotNull;
 import static com.castortech.mdbxjni.Util.checkErrorCode;
 
 /**
@@ -273,6 +277,59 @@ public class Transaction extends NativeObject implements Closeable {
 		if (self != 0) {
 			mdbx_txn_abort(self);
 			self = 0;
+		}
+	}
+
+	/**
+	 * Copies the snapshot this read transaction sees to a file, for example as a backup. Unlike
+	 * {@link Env#copy(String, int)}, the copy is exactly this snapshot.
+	 * <p>
+	 * With {@link JNI#MDBX_CP_DISPOSE_TXN} the transaction ends after the copy, whether it succeeded or not.
+	 * With {@link JNI#MDBX_CP_THROTTLE_MVCC} the transaction is parked while copying, so writers may oust it
+	 * instead of making the file grow; the copy then fails with {@link MDBXException.Status#OUSTED}.
+	 *
+	 * @param path the destination file, or an existing directory to hold {@code mdbx.dat}
+	 * @param flags {@code MDBX_CP_*} options, combined with OR
+	 */
+	public void copy(String path, int flags) {
+		checkArgNotNull(path, "path"); //$NON-NLS-1$
+		File dest = new File(path);
+		if (dest.isDirectory()) {
+			dest = new File(dest, "mdbx.dat"); //$NON-NLS-1$
+		}
+		int rc = mdbx_txn_copy2pathname(pointer(), dest.getPath(), flags);
+		disposedBy(flags);
+		checkErrorCode(env, rc);
+	}
+
+	/**
+	 * Copies the snapshot this read transaction sees to a stream. It works like {@link Env#copy(OutputStream, int)},
+	 * and must be called on the thread that started this transaction.
+	 * <p>
+	 * With {@link JNI#MDBX_CP_DISPOSE_TXN} the transaction ends after the copy, whether it succeeded or not.
+	 *
+	 * @param out the destination, written from another thread; flushed but not closed
+	 * @param flags {@code MDBX_CP_*} options, combined with OR
+	 * @throws IOException if writing to {@code out} failed
+	 * @throws UnsupportedOperationException for {@link JNI#MDBX_CP_COMPACT} with a library that gets it wrong
+	 */
+	public void copy(OutputStream out, int flags) throws IOException {
+		checkArgNotNull(out, "out"); //$NON-NLS-1$
+		PipeCopy.checkFlags(flags);
+		long txn = pointer();
+		int rc;
+		try {
+			rc = PipeCopy.copy(out, fd -> mdbx_txn_copy2fd(txn, fd, flags));
+		}
+		finally {
+			disposedBy(flags);
+		}
+		checkErrorCode(env, rc);
+	}
+
+	private void disposedBy(int flags) {
+		if ((flags & MDBX_CP_DISPOSE_TXN) != 0) {
+			self = 0; // libmdbx has freed it
 		}
 	}
 

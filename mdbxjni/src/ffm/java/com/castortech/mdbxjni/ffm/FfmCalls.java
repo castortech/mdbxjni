@@ -198,6 +198,54 @@ public final class FfmCalls {
 		}
 	}
 
+	public static int mdbx_txn_copy2pathname(long txn, String dest, int flags) {
+		try (Arena arena = Arena.ofConfined()) {
+			return mdbx_h.mdbx_txn_copy2pathname(ptr(txn), text(arena, dest), flags);
+		}
+	}
+
+	/**
+	 * {@code mdbx_filehandle_t} is a {@code HANDLE} on Windows and an {@code int} elsewhere, while the generated
+	 * downcalls follow the Windows header. These descriptors match the running system.
+	 */
+	private static final boolean WINDOWS_HANDLES = System.getProperty("os.name", "").startsWith("Windows"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	private static final ValueLayout FILE_HANDLE = WINDOWS_HANDLES ? ValueLayout.ADDRESS : ValueLayout.JAVA_INT;
+
+	private static final class CopyToHandle {
+		static final MethodHandle ENV = mdbxDowncall("mdbx_env_copy2fd"); //$NON-NLS-1$
+		static final MethodHandle TXN = mdbxDowncall("mdbx_txn_copy2fd"); //$NON-NLS-1$
+
+		private static MethodHandle mdbxDowncall(String name) {
+			MemorySegment symbol = SymbolLookup.loaderLookup().find(name)
+					.orElseThrow(() -> new IllegalStateException("libmdbx symbol was not found: " + name)); //$NON-NLS-1$
+			return Linker.nativeLinker().downcallHandle(symbol,
+					FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, FILE_HANDLE, ValueLayout.JAVA_INT));
+		}
+	}
+
+	public static int mdbx_env_copy2fd(long env, long fd, int flags) {
+		return copyToHandle(CopyToHandle.ENV, env, fd, flags);
+	}
+
+	public static int mdbx_txn_copy2fd(long txn, long fd, int flags) {
+		return copyToHandle(CopyToHandle.TXN, txn, fd, flags);
+	}
+
+	private static int copyToHandle(MethodHandle handle, long source, long fd, int flags) {
+		try {
+			if (WINDOWS_HANDLES) {
+				return (int) handle.invokeExact(ptr(source), MemorySegment.ofAddress(fd), flags);
+			}
+			return (int) handle.invokeExact(ptr(source), (int) fd, flags);
+		}
+		catch (Error | RuntimeException ex) {
+			throw ex;
+		}
+		catch (Throwable ex) {
+			throw new AssertionError("should not reach here", ex); //$NON-NLS-1$
+		}
+	}
+
 	public static int mdbx_env_sync(long env) {
 		return MdbxInline.mdbx_env_sync(ptr(env));
 	}
@@ -749,7 +797,8 @@ public final class FfmCalls {
 					: com.castortech.mdbxjni.ffm.gen.MDBX_gc_info.allocate(arena);
 			long size = segment.address() == 0 ? 0 : bounded(bytes, segment.byteSize());
 			int rc = mdbx_h.mdbx_gc_info(ptr(txn), segment, size, ptr(iterFunc), ptr(iterCtx));
-			if (rc == mdbx_h.MDBX_SUCCESS() && info != null) {
+			// MDBX_NOTFOUND means an empty GC: the page counts are still filled in.
+			if ((rc == mdbx_h.MDBX_SUCCESS() || rc == mdbx_h.MDBX_NOTFOUND()) && info != null) {
 				copyGcInfo(segment, info);
 			}
 			return rc;

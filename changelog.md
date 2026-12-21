@@ -1,5 +1,27 @@
 # Changelog
 
+## Not released
+
+### New
+
+- `Env.gcInfo(txn)` returns a `GcInfo`: the free pages inside the file, how many of them can be reused now, and the
+  runs of adjacent free pages. Together with `Env.readerList()`, it tells why the file grows: a reader holds old pages,
+  there are no free pages, or no run is long enough.
+- `Env.copy(OutputStream, flags)` and `Transaction.copy(OutputStream, flags)` copy a database to a stream, for example
+  to compress it or send it elsewhere while it stays in use. `Transaction.copy(String, flags)` copies the snapshot of a
+  read transaction to a file.
+- `JNI.mdbx_env_copy2fd`, `mdbx_txn_copy2fd` and `mdbx_txn_copy2pathname` work. They threw
+  `UnsupportedOperationException`.
+
+### Known problems of the native libraries (libmdbx 0.14.4, `e302152b`)
+
+Both are fixed in libmdbx 0.14.5.
+
+- A compacting copy to a pipe loses records, but reports success (libmdbx issue 309). `MDBX_CP_COMPACT` to a stream is
+  refused with these libraries. A compacting copy to a file is correct.
+- On Windows, a commit that has to grow the file hangs forever while another thread holds a read transaction (libmdbx
+  issue 154).
+
 ## 0.14.4-3 (2026-12-21)
 
 The native libraries are now built on GitHub for each release, and every release is tested on Windows, Linux and macOS.
