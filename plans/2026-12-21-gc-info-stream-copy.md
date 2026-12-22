@@ -88,5 +88,10 @@ Verified on Windows 11, JDK 25.0.4:
   - A failing stream stops the copy with its `IOException`, and the environment stays usable.
 - The whole suite, 91 of 91, with the pinned library.
 
-Not verified: Linux and macOS. The POSIX pipe (`pipe`, `read`, `close`) and the `int` file handle of the copy
-downcalls have only run on Windows. The GitHub run of the branch will cover them.
+On GitHub (run 50932963711, started by hand, since pushes of `feature/**` branches start no run), with the pinned
+library:
+
+- 91 of 91 on Ubuntu 24.04, Windows 2022, and macOS 15 on Intel and Apple silicon, including `CopyAndGcInfoTest`.
+  This covers the POSIX pipe and the `int` file handle on Linux and macOS.
+- The `all` jar works on all four systems.
+- The Apple silicon test job needed a second try: no machine was free.
