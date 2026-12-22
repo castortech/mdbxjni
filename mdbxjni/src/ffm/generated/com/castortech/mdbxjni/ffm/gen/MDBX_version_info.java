@@ -294,7 +294,7 @@ public class MDBX_version_info {
             mdbx_h.C_POINTER.withName("tree"),
             mdbx_h.C_POINTER.withName("commit"),
             mdbx_h.C_POINTER.withName("describe")
-        ).withName("$anon$664:3");
+        ).withName("$anon$672:3");
 
         /**
          * The layout of this struct

@@ -488,7 +488,7 @@ public class MDBX_commit_latency {
             MDBX_commit_latency.gc_prof.pnl_merge_work.layout().withName("pnl_merge_self"),
             mdbx_h.C_INT.withName("max_reader_lag"),
             mdbx_h.C_INT.withName("max_retained_pages")
-        ).withName("$anon$4211:3");
+        ).withName("$anon$4376:3");
 
         /**
          * The layout of this struct
@@ -1266,7 +1266,7 @@ public class MDBX_commit_latency {
                 mdbx_h.C_LONG_LONG.withName("volume"),
                 mdbx_h.C_INT.withName("calls"),
                 MemoryLayout.paddingLayout(4)
-            ).withName("$anon$4256:5");
+            ).withName("$anon$4421:5");
 
             /**
              * The layout of this struct

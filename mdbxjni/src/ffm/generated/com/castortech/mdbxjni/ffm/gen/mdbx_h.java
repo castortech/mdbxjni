@@ -374,12 +374,23 @@ public class mdbx_h extends mdbx_h$shared {
     public static int MDBX_DBG_DONT_UPGRADE() {
         return MDBX_DBG_DONT_UPGRADE;
     }
-    private static final int MDBX_DBG_MAX = (int)458879L;
+    private static final int MDBX_DBG_ERR = (int)128L;
+    /**
+     *  Enables logging of errors returned by the libmdbx API and critical internal API paths. 
+     *
+     * {@snippet lang=c :
+     * enum MDBX_debug_flags.MDBX_DBG_ERR = 128
+     * }
+     */
+    public static int MDBX_DBG_ERR() {
+        return MDBX_DBG_ERR;
+    }
+    private static final int MDBX_DBG_MAX = (int)459007L;
     /**
      *  Avoids UBSAN false-positive issues/traps. 
      *
      * {@snippet lang=c :
-     * enum MDBX_debug_flags.MDBX_DBG_MAX = 458879
+     * enum MDBX_debug_flags.MDBX_DBG_MAX = 459007
      * }
      */
     public static int MDBX_DBG_MAX() {
@@ -725,9 +736,11 @@ public class mdbx_h extends mdbx_h$shared {
      * 
      * - with `MDBX_RDONLY` = open environment in read-only mode.
      *   MDBX supports pure read-only mode (i.e. without opening LCK-file) only
-     *   when environment directory and/or both files are not writable (and the
-     *   LCK-file may be missing). In such case allowing file(s) to be placed
-     *   on a network read-only share.
+     *   when the filesystem with the database files is mounted read-only
+     *   (and the LCK-file may be missing). A non-writable directory or files
+     *   on a writable filesystem don't give the pure read-only mode: opening
+     *   such an environment requires the LCK-file to be writable.
+     *   In such case allowing file(s) to be placed on a network read-only share.
      * 
      * - without `MDBX_RDONLY` = open environment in read-write mode.
      * 
@@ -1537,7 +1550,8 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      *  Has effect only for \ref MDBX_DUPSORT tables.
      * For deletion: remove all multi-values (aka duplicates) for given key.
-     * For upsertion: replace all multi-values for given key with a new one. 
+     * For upsertion: replace all multi-values for given key with a new one.
+     * Not applicable to \ref mdbx_replace() which rejects it. 
      *
      * {@snippet lang=c :
      * enum MDBX_put_flags.MDBX_ALLDUPS = 128
@@ -1641,7 +1655,9 @@ public class mdbx_h extends mdbx_h$shared {
     private static final int MDBX_CP_THROTTLE_MVCC = (int)8L;
     /**
      *  Use read transaction parking during copying MVCC-snapshot
-     * \see mdbx_txn_park() 
+     * \see mdbx_txn_park(). In without-lck mode (e.g. for a database opened
+     * from read-only files) the parking is impossible and the throttling
+     * silently skipped. 
      *
      * {@snippet lang=c :
      * enum MDBX_copy_flags.MDBX_CP_THROTTLE_MVCC = 8
@@ -1664,8 +1680,11 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_CP_RENEW_TXN = (int)32L;
     /**
-     *  Enable renew/restart read transaction in case it use outdated
-     * MVCC snapshot, otherwise the \ref MDBX_MVCC_RETARDED will be returned
+     *  Restart the read transaction of a copy with \ref MDBX_CP_THROTTLE_MVCC
+     * if it was ousted while parked before any data is copied; the copy then
+     * reflects the recent MVCC snapshot, and a caller's transaction is moved
+     * to it as by \ref mdbx_txn_renew(). Without this flag, or when the
+     * transaction is ousted later, \ref MDBX_OUSTED is returned.
      * \see mdbx_txn_copy2fd() \see mdbx_txn_copy2pathname() 
      *
      * {@snippet lang=c :
@@ -1711,7 +1730,9 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_GET_BOTH = (int)2L;
     /**
-     *  \ref MDBX_DUPSORT -only: Position at key/data pair. 
+     *  \ref MDBX_DUPSORT -only: Position at key/data pair. Both the `key`
+     * and `data` arguments must carry the sought values, and \ref MDBX_NOTFOUND
+     * is returned when no such pair exists. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_GET_BOTH = 2
@@ -1723,7 +1744,9 @@ public class mdbx_h extends mdbx_h$shared {
     private static final int MDBX_GET_BOTH_RANGE = (int)3L;
     /**
      *  \ref MDBX_DUPSORT -only: Position at given key and at first data greater
-     * than or equal to specified data. 
+     * than or equal to specified data. The `data` argument is updated with the
+     * value found; \ref MDBX_NOTFOUND is returned when the key is absent or
+     * has no such duplicates. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_GET_BOTH_RANGE = 3
@@ -1734,7 +1757,11 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_GET_CURRENT = (int)4L;
     /**
-     *  Return key/data at current cursor position 
+     *  Return key/data at current cursor position, without any movement.
+     * Returns \ref MDBX_ENODATA when the cursor has no position at all
+     * (fresh or reset), and \ref MDBX_NOTFOUND when it points past the last
+     * item. Usable as the start operation of \ref mdbx_cursor_scan()
+     * to scan from the current position. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_GET_CURRENT = 4
@@ -1745,9 +1772,10 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_GET_MULTIPLE = (int)5L;
     /**
-     *  \ref MDBX_DUPFIXED -only: Return up to a page of duplicate data items
-     * from current cursor position. Move cursor to prepare
-     * for \ref MDBX_NEXT_MULTIPLE. \see MDBX_SEEK_AND_GET_MULTIPLE 
+     *  \ref MDBX_DUPFIXED -only: Return a batch of up to a page of duplicate
+     * data items of the current key, from the page containing the current
+     * cursor position. Move cursor to prepare for \ref MDBX_NEXT_MULTIPLE.
+     * \see MDBX_SEEK_AND_GET_MULTIPLE 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_GET_MULTIPLE = 5
@@ -1859,7 +1887,9 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_SET = (int)15L;
     /**
-     *  Position at specified key 
+     *  Position at specified key. On success the `key`/`data` arguments
+     * receive the found pair; \ref MDBX_NOTFOUND is returned when the key
+     * is absent. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_SET = 15
@@ -1870,7 +1900,8 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_SET_KEY = (int)16L;
     /**
-     *  Position at specified key, return both key and data 
+     *  Position at specified key, return both key and data.
+     * \ref MDBX_NOTFOUND is returned when the key is absent. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_SET_KEY = 16
@@ -1881,7 +1912,9 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_SET_RANGE = (int)17L;
     /**
-     *  Position at first key greater than or equal to specified key. 
+     *  Position at first key greater than or equal to specified key.
+     * The `key` argument is updated with the key found; \ref MDBX_NOTFOUND
+     * is returned when there is no such key. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_SET_RANGE = 17
@@ -1949,7 +1982,11 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_TO_KEY_LESSER_THAN = (int)21L;
     /**
-     *  Doubtless cursor positioning at a specified key. 
+     *  Doubtless cursor positioning at a specified key: the cursor lands at
+     * the nearest key satisfying the requested bound (the `key`/`data`
+     * arguments receive the found pair), and these operations never fail
+     * on a missing key. \ref MDBX_NOTFOUND is returned only when no key
+     * satisfies the bound at all. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_TO_KEY_LESSER_THAN = 21
@@ -1997,7 +2034,11 @@ public class mdbx_h extends mdbx_h$shared {
     private static final int MDBX_TO_EXACT_KEY_VALUE_LESSER_THAN = (int)26L;
     /**
      *  Doubtless cursor positioning at a specified key-value pair
-     * for dupsort/multi-value hives. 
+     * for dupsort/multi-value hives: the exact key match is required and
+     * the `data` argument positions among the key's duplicates, then the
+     * requested bound is applied within them. As with the
+     * \ref MDBX_TO_KEY_LESSER_THAN family, \ref MDBX_NOTFOUND is returned
+     * only when no pair satisfies the bound. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_TO_EXACT_KEY_VALUE_LESSER_THAN = 26
@@ -2045,7 +2086,10 @@ public class mdbx_h extends mdbx_h$shared {
     private static final int MDBX_TO_PAIR_LESSER_THAN = (int)31L;
     /**
      *  Doubtless cursor positioning at a specified key-value pair
-     * for dupsort/multi-value hives. 
+     * for dupsort/multi-value hives: unlike the
+     * \ref MDBX_TO_EXACT_KEY_VALUE_LESSER_THAN family the exact key match
+     * is not required - the bound is applied over pairs with the `data`
+     * value participating in the comparison. 
      *
      * {@snippet lang=c :
      * enum MDBX_cursor_op.MDBX_TO_PAIR_LESSER_THAN = 31
@@ -2092,8 +2136,8 @@ public class mdbx_h extends mdbx_h$shared {
     }
     private static final int MDBX_SEEK_AND_GET_MULTIPLE = (int)36L;
     /**
-     *  \ref MDBX_DUPFIXED -only: Seek to given key and return up to a page of
-     * duplicate data items from current cursor position. Move cursor to prepare
+     *  \ref MDBX_DUPFIXED -only: Seek to given key and return a batch of up to
+     * a page of the duplicate data items of this key. Move cursor to prepare
      * for \ref MDBX_NEXT_MULTIPLE. \see MDBX_GET_MULTIPLE 
      *
      * {@snippet lang=c :
@@ -3649,6 +3693,33 @@ public class mdbx_h extends mdbx_h$shared {
     public static int MDBX_opt_presync_threshold() {
         return MDBX_opt_presync_threshold;
     }
+    private static final int MDBX_opt_shrink_retry_period = (int)23L;
+    /**
+     *  \brief Sets the minimal period between attempts to shrink the database file.
+     * 
+     * Shrinking the file is not always possible right away. In particular, on Windows the file cannot be truncated while
+     * it is mapped by another process or while a read transaction of the current process holds the corresponding lock,
+     * so the attempt is deferred and repeated by a later commit. Repeating a doomed attempt on every commit is a waste
+     * of resources, so such attempts are rate-limited.
+     * 
+     * This option sets how often the shrinking is allowed to be attempted. The zero value disables the rate-limiting,
+     * i.e. an attempt will be made on every commit that meets the shrinking condition.
+     * 
+     * \note This option affects the current process only, is not stored in the lock file, and therefore neither is
+     * inherited by other processes nor requires any lock-file format change.
+     * 
+     * \see MDBX_opt_sync_period
+     * 
+     * The option value is specified in 1/65536 of second units: minimal 0 (no throttling), default is 5 seconds
+     * (327680). 
+     *
+     * {@snippet lang=c :
+     * enum MDBX_option.MDBX_opt_shrink_retry_period = 23
+     * }
+     */
+    public static int MDBX_opt_shrink_retry_period() {
+        return MDBX_opt_shrink_retry_period;
+    }
 
     private static class mdbx_env_set_option {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
@@ -3886,6 +3957,16 @@ public class mdbx_h extends mdbx_h$shared {
      *       You can try to combine the \ref MDBX_ACCEDE flag to opend a database/environment which is already
      *       used by another process(es) with unknown mode/flags.
      * 
+     * \note Known limitation: do not rename/replace or restore the LCK-file of a live environment, since such
+     *       manipulation may split the coordination domain and, in a two-opener restart race, lead to two independent
+     *       environments over the same data file with concurrent write transactions (known limitation, see
+     *       [issue #485](https://github.com/Mithril-mine/libmdbx-devel/issues/485)).
+     * 
+     * \note Known limitation on Windows: with \ref MDBX_RDONLY the mapping extent is fixed by the data file size
+     *       at the opening moment. If the database is grown beyond this extent, starting a read transaction may
+     *       fail with \ref MDBX_EPERM until the environment is re-opened (known limitation, see
+     *       [issue #485](https://github.com/Mithril-mine/libmdbx-devel/issues/485)).
+     * 
      * If the database is already exist and parameters specified early by \ref mdbx_env_set_geometry() are incompatible
      * (i.e. for instance, different page size) then \ref mdbx_env_open() will return \ref MDBX_INCOMPATIBLE or \ref
      * MDBX_TOO_LARGE error.
@@ -3905,7 +3986,8 @@ public class mdbx_h extends mdbx_h$shared {
      * \retval MDBX_BUSY          The \ref MDBX_EXCLUSIVE flag was specified and the
      *                            environment is in use by another process,
      *                            or the current process tries to open environment
-     *                            more than once.
+     *                            more than once, or another process holds the
+     *                            database file in the without-lck mode.
      * \retval MDBX_INCOMPATIBLE  Environment is already opened by another process,
      *                            but with different set of \ref MDBX_SAFE_NOSYNC,
      *                            \ref MDBX_UTTERLY_NOSYNC flags.
@@ -4285,6 +4367,8 @@ public class mdbx_h extends mdbx_h$shared {
      *      allows copy the database without interfering with write
      *      transactions and a threat of database overflow, but at the cost
      *      that copying will be aborted to prevent such conditions.
+     *      \ref mdbx_env_copy() always applies \ref MDBX_CP_RENEW_TXN, so its
+     *      transaction ousted before any data is copied is restarted instead.
      *      \see mdbx_txn_park()
      * 
      * \returns A non-zero error value on failure and 0 on success. 
@@ -4400,6 +4484,8 @@ public class mdbx_h extends mdbx_h$shared {
      *      allows copy the database without interfering with write
      *      transactions and a threat of database overflow, but at the cost
      *      that copying will be aborted to prevent such conditions.
+     *      With \ref MDBX_CP_RENEW_TXN a transaction ousted before any data is
+     *      copied is restarted instead, and the recent MVCC snapshot is copied.
      *      \see mdbx_txn_park()
      * 
      * \returns A non-zero error value on failure and 0 on success. 
@@ -4863,6 +4949,14 @@ public class mdbx_h extends mdbx_h$shared {
      * Otherwise, if txn is null, then stat will be populated by a snapshot from
      * the last committed write transaction, and at next time, other information
      * can be returned.
+     * 
+     * For a not-yet-opened environment (i.e. \ref mdbx_env_open() has not been
+     * called or has failed) the call succeeds and reports only what is known
+     * before the open: the geometry (`mi_geo`, the limits set via
+     * \ref mdbx_env_set_geometry()), `mi_maxreaders` and `mi_dxb_pagesize`
+     * (zero if not yet determined). Everything else - including `mi_recent_txnid`,
+     * the meta-pages troika fields, `mi_bootid` and the `mi_sys_*` system
+     * information - is zeroed rather than filled with guesses.
      * 
      * Legacy \ref mdbx_env_info() correspond to calling \ref mdbx_env_info_ex()
      * with the null `txn` argument.
@@ -5335,6 +5429,19 @@ public class mdbx_h extends mdbx_h$shared {
      * transaction running by other thread, or \ref MDBX_BUSY will be returned if
      * function called within a write transaction.
      * 
+     * \note For an environment with a lock file, a runtime change of the flags
+     * defining the sync/durability mode is checked against the mode recorded
+     * in the lock file, in the same way as at \ref mdbx_env_open(). If such a
+     * change would create the mode mixing refused at \ref mdbx_env_open()
+     * and other processes are working with the database, \ref MDBX_INCOMPATIBLE
+     * is returned. Otherwise the change is applied and the recorded mode is
+     * updated, so that the open-time check of later processes accounts for
+     * runtime durability changes.
+     * Please also note, that the durable i/o paths (e.g. the write-through
+     * handles) are established at \ref mdbx_env_open() depending on the initial
+     * flags, so making an environment more durable at runtime is correct
+     * but may be less optimized than opening it with the durable flags.
+     * 
      * \param [in] env      An environment handle returned
      *                      by \ref mdbx_env_create().
      * \param [in] flags    The \ref env_flags to change, bitwise OR'ed together.
@@ -5342,7 +5449,13 @@ public class mdbx_h extends mdbx_h$shared {
      * 
      * \returns A non-zero error value on failure and 0 on success,
      *          some possible errors are:
-     * \retval MDBX_EINVAL  An invalid parameter was specified. 
+     * \retval MDBX_EINVAL     An invalid parameter was specified.
+     * \retval MDBX_EPERM      The specified flags cannot be changed at runtime.
+     * \retval MDBX_EACCESS    The environment is open in read-only mode.
+     * \retval MDBX_INCOMPATIBLE The requested change of the sync/durability mode
+     *                          would create the mode mixing refused at
+     *                          \ref mdbx_env_open(), while other processes
+     *                          are working with the database. 
      *
      * {@snippet lang=c :
      * int mdbx_env_set_flags(MDBX_env *env, MDBX_env_flags_t flags, _Bool onoff)
@@ -5809,11 +5922,18 @@ public class mdbx_h extends mdbx_h$shared {
      * 
      * If the mapsize is increased by another process, MDBX silently and
      * transparently adopt these changes at next transaction start. However,
-     * \ref mdbx_txn_begin() will return \ref MDBX_UNABLE_EXTEND_MAPSIZE if new
-     * mapping size could not be applied for current process (for instance if
-     * address space is busy).  Therefore, in the case of
-     * \ref MDBX_UNABLE_EXTEND_MAPSIZE error you need close and reopen the
-     * environment to resolve error.
+     * \ref mdbx_txn_begin() and \ref mdbx_env_set_geometry() will return
+     * \ref MDBX_UNABLE_EXTEND_MAPSIZE if the new mapping size could not be applied
+     * for the current process, in particular:
+     *  - the address space for the larger mapping is busy;
+     *  - for \ref mdbx_env_set_geometry() only, the mapping cannot grow in place and
+     *    must not move, since a transaction of this process (a parked one included)
+     *    holds pointers into it;
+     *  - on Windows, a read transaction of this process currently holds the
+     *    remap-lock shared, so the mapping cannot be re-created right now. In this
+     *    case the operation should simply be retried once the read transactions
+     *    are closed, otherwise the environment must be closed and reopened to
+     *    resolve the error.
      * 
      * \note Actual values may be different than your have specified because of
      * rounding to specified database page size, the system page size and/or the
@@ -5874,6 +5994,15 @@ public class mdbx_h extends mdbx_h$shared {
      *                               "minimal acceptable", and negative means
      *                               "keep current or use default".
      * 
+     * \note The shrinking of the database file is platform-specific: on POSIX
+     *       the file is truncated in place with the mapping kept at the same
+     *       base address, but on Windows the OS kernel is unable to shrink a
+     *       file while it is mapped (a mapped section cannot be truncated).
+     *       Therefore on Windows a shrink requires to suspend the local threads,
+     *       un-map and re-create the mapping, is deferred while readers exist,
+     *       and reports \ref MDBX_EPERM when un-mapping is not permitted
+     *       (e.g. the \ref MDBX_NOSTICKYTHREADS mode is used).
+     * 
      * \returns A non-zero error value on failure and 0 on success,
      *          some possible errors are:
      * \retval MDBX_EINVAL    An invalid parameter was specified,
@@ -5887,6 +6016,16 @@ public class mdbx_h extends mdbx_h$shared {
      *                        geometry, but there read transaction(s) is running
      *                        and no corresponding thread(s) could be suspended
      *                        since the \ref MDBX_NOSTICKYTHREADS mode is used.
+     * \retval MDBX_UNABLE_EXTEND_MAPSIZE
+     *                        The requested geometry change needs the mapping to be
+     *                        re-created, but it could not be applied right now:
+     *                        either the address space for the new mapping is busy,
+     *                        or the mapping cannot grow in place and must not move
+     *                        while a transaction of this process (a parked one
+     *                        included) is running, or a read transaction of this
+     *                        process holds the remap-lock shared (Windows). Retry
+     *                        once the transactions are closed, or close and reopen
+     *                        the environment.
      * \retval MDBX_EACCESS   The environment opened in read-only.
      * \retval MDBX_MAP_FULL  Specified size smaller than the space already
      *                        consumed by the environment.
@@ -7297,8 +7436,15 @@ public class mdbx_h extends mdbx_h$shared {
      *                            environment must be shut down.
      * \retval MDBX_UNABLE_EXTEND_MAPSIZE  Another process wrote data beyond
      *                                     this MDBX_env's mapsize and this
-     *                                     environment map must be resized as well.
-     *                                     See \ref mdbx_env_set_mapsize().
+     *                                     environment map must be resized as well,
+     *                                     but the remap could not be applied right
+     *                                     now: the address space is busy, or on
+     *                                     Windows a read transaction of this
+     *                                     process holds the remap-lock shared.
+     *                                     Retry once the read transactions are
+     *                                     closed, or close and reopen the
+     *                                     environment.
+     *                                     See \ref mdbx_env_set_geometry().
      * \retval MDBX_READERS_FULL  A read-only transaction was requested and
      *                            the reader lock table is full.
      *                            See \ref mdbx_env_set_maxreaders().
@@ -7406,14 +7552,17 @@ public class mdbx_h extends mdbx_h$shared {
      *                                Just use NULL if doubt.
      * \returns A non-zero error value on failure and 0 on success,
      *          some possible errors are:
-     * \retval MDBX_EINVAL        An invalid parameter was specified, i.e. the `in_out_clone` is NULL.
+     * \retval MDBX_EINVAL        An invalid parameter was specified, i.e. the `in_out_clone` is NULL,
+     *                            or the handle referenced by `in_out_clone` is not a read-only transaction,
+     *                            belongs to another environment or is the origin transaction itself.
      * \retval MDBX_BAD_TXN       Origin transaction is already finished or never began,
-     *                            or handle referenced by `in_out_clone` is invalid or not a read-only transaction.
+     *                            or handle referenced by `in_out_clone` is invalid.
      *                            Cloning of a write transactions with pending changes (aka dirtied) is also
      *                            prohibited to avoid confusion.
      * \retval MDBX_EBADSIGN      Origin transaction object or reference by `in_out_clone`, has invalid signature,
      *                            e.g. transaction was already terminated or memory was corrupted.
-     * \retval MDBX_OUSTED        Cloned was outed immediately for the sake of recycling old MVCC snapshots.
+     * \retval MDBX_OUSTED        Cloned was outed immediately for the sake of recycling old MVCC snapshots,
+     *                            or the parked origin transaction had been ousted already.
      * \retval MDBX_MVCC_RETARDED The MVCC snapshot used by origin transaction was bygone.
      * \retval MDBX_READERS_FULL  A read-only transaction was requested and
      *                            the reader lock table is full.
@@ -7934,6 +8083,19 @@ public class mdbx_h extends mdbx_h$shared {
      *    \ref mdbx_cursor_renew() until it will be explicitly closed by
      *    \ref mdbx_cursor_close().
      * 
+     * \note On Windows the shrinking of the datafile (when enabled via
+     * `shrink_threshold` of \ref mdbx_env_set_geometry()) requires the mapping to
+     * be unmapped, which is impossible while a read transaction of this process is
+     * open. In that case the shrink is deferred: the commit still succeeds and the
+     * reported geometry is updated to the intended smaller size, while the physical
+     * datafile keeps its larger size until a later commit truncates it once the
+     * read transactions are closed. The transient mismatch shows up in
+     * \ref mdbx_env_info_ex() as the file size being larger than the reported `now`
+     * geometry value. Repeated deferrals are cheap: the durable sync that shrinking
+     * normally forces is only performed while it is still needed to keep the file
+     * consistent, so no redundant full sync happens while a reader holds the
+     * mapping.
+     * 
      * \param [in] txn  A transaction handle returned by \ref mdbx_txn_begin().
      * \param [out] latency             An optional pointer for getting information of latencies during the commit stages.
      * 
@@ -8347,6 +8509,10 @@ public class mdbx_h extends mdbx_h$shared {
      * If the current thread is not eligible to manage the transaction then
      * the \ref MDBX_THREAD_MISMATCH error will returned.
      * 
+     * \note If restarting a nested transaction fails during its rollback, the
+     * nested transaction is aborted and its handle is freed, as by
+     * \ref mdbx_txn_abort(), so the handle must not be used anymore.
+     * 
      * \param [in] txn  A transaction handle returned by \ref mdbx_txn_begin().
      * 
      * \returns A non-zero error value on failure and 0 on success, some possibilities are:
@@ -8687,6 +8853,13 @@ public class mdbx_h extends mdbx_h$shared {
      * A parked transaction without "un-parking" can be aborted, reset, or restarted at any time by using
      * \ref mdbx_txn_abort(), \ref mdbx_txn_reset(), and \ref mdbx_txn_renew(), respectively.
      * 
+     * \note Parking a read transaction requires the reader slot, which is created and tracked via the
+     * lock file. When the environment runs in without-lck mode (e.g. opened from read-only files), such
+     * a slot does not exist and there is nowhere to store the transaction's MVCC snapshot in a way
+     * visible outside the transaction, so parking is impossible in principle. In such a case
+     * \ref mdbx_txn_park() returns \ref MDBX_EPERM and leaves the transaction in its current working
+     * state, and \ref mdbx_txn_unpark() returns \ref MDBX_EPERM too.
+     * 
      * \see mdbx_txn_unpark()
      * \see mdbx_txn_flags()
      * \see mdbx_env_set_hsr()
@@ -8697,7 +8870,9 @@ public class mdbx_h extends mdbx_h$shared {
      * \param [in] autounpark   Allows you to enable automatic un-parking/restoring of a transaction
      * when calling API functions that involve reading data.
      * 
-     * \returns A non-zero error value on failure and 0 on success. 
+     * \returns A non-zero error value on failure and 0 on success.
+     * \retval MDBX_EPERM  The environment runs in without-lck mode and the read transaction has no
+     *                      reader slot, so parking is impossible (issue #316). 
      *
      * {@snippet lang=c :
      * int mdbx_txn_park(MDBX_txn *txn, _Bool autounpark)
@@ -8767,6 +8942,13 @@ public class mdbx_h extends mdbx_h$shared {
      * recycle old MVCC snapshots, then depending on the `restart_if_ousted` argument, it is restarted in the same way as
      * \ref mdbx_txn_renew(), either the transaction is reset and the error code \ref MDBX_OUSTED is returned.
      * 
+     * \note Unparking applies only to a transaction that was actually parked.
+     * When the environment runs in without-lck mode (e.g. opened from read-only
+     * files), the reader slot does not exist, parking is impossible in principle
+     * and \ref mdbx_txn_park() refuses with \ref MDBX_EPERM (issue #316).
+     * \ref mdbx_txn_unpark() for a non-parked transaction is a quiet no-op and
+     * returns \ref MDBX_SUCCESS.
+     * 
      * \see mdbx_txn_park()
      * \see mdbx_txn_flags()
      * \see &lt;a href="intro.html#long-lived-read">Long-lived read transactions&lt;/a>
@@ -8790,7 +8972,12 @@ public class mdbx_h extends mdbx_h$shared {
      *                           MVCC-snapshot, since `restart_if_ousted` was set to `true`.
      * 
      * \retval MDBX_BAD_TXN      The transaction has already been finished either it has not been started,
-     *                           or it is not a reading transaction. 
+     *                           or it is not a reading transaction.
+     * 
+     * \retval MDBX_EPERM        The environment runs in without-lck mode and the read transaction
+     *                           has no reader slot, so unparking is impossible (only possible for
+     *                           internal/legacy paths; the public API returns MDBX_SUCCESS for a
+     *                           non-parked transaction). 
      *
      * {@snippet lang=c :
      * int mdbx_txn_unpark(MDBX_txn *txn, _Bool restart_if_ousted)
@@ -9555,6 +9742,7 @@ public class mdbx_h extends mdbx_h$shared {
      * \ingroup c_dbi
      * 
      * Renames the user's named table associated with the given DBI descriptor.
+     * Renaming to the same name is a no-op and \ref MDBX_SUCCESS is returned.
      * 
      * \param [in,out] txn   A writing transaction started by \ref mdbx_txn_begin().
      * 
@@ -10053,7 +10241,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int64_t mdbx_jsonInteger_from_key(const MDBX_val)
+     * int64_t mdbx_jsonInteger_from_key(const MDBX_val key)
      * }
      */
     public static FunctionDescriptor mdbx_jsonInteger_from_key$descriptor() {
@@ -10063,7 +10251,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int64_t mdbx_jsonInteger_from_key(const MDBX_val)
+     * int64_t mdbx_jsonInteger_from_key(const MDBX_val key)
      * }
      */
     public static MethodHandle mdbx_jsonInteger_from_key$handle() {
@@ -10073,7 +10261,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Address for:
      * {@snippet lang=c :
-     * int64_t mdbx_jsonInteger_from_key(const MDBX_val)
+     * int64_t mdbx_jsonInteger_from_key(const MDBX_val key)
      * }
      */
     public static MemorySegment mdbx_jsonInteger_from_key$address() {
@@ -10081,23 +10269,24 @@ public class mdbx_h extends mdbx_h$shared {
     }
 
     /**
-     *  \defgroup key2value Key-to-Value functions
-     * \brief Key-to-Value functions to
-     * \ref avoid_custom_comparators "avoid using custom comparators"
-     * \see value2key
-     * &#64;{ 
+     *  \brief Get a `int64_t` JSON-number value from a 8-byte key.
+     * \warning There is a Undefined behavior if the key is invalid, i.e. its
+     * length is not the expected 8 bytes, since the conversion reads a fixed
+     * number of bytes regardless of the key's actual `iov_len`.
+     * \param [in] key  The key made by \ref mdbx_key_from_jsonInteger().
+     * \returns The original `int64_t` value. 
      *
      * {@snippet lang=c :
-     * int64_t mdbx_jsonInteger_from_key(const MDBX_val)
+     * int64_t mdbx_jsonInteger_from_key(const MDBX_val key)
      * }
      */
-    public static long mdbx_jsonInteger_from_key(MemorySegment x0) {
+    public static long mdbx_jsonInteger_from_key(MemorySegment key) {
         var mh$ = mdbx_jsonInteger_from_key.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_jsonInteger_from_key", x0);
+                traceDowncall("mdbx_jsonInteger_from_key", key);
             }
-            return (long)mh$.invokeExact(x0);
+            return (long)mh$.invokeExact(key);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -10119,7 +10308,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * double mdbx_double_from_key(const MDBX_val)
+     * double mdbx_double_from_key(const MDBX_val key)
      * }
      */
     public static FunctionDescriptor mdbx_double_from_key$descriptor() {
@@ -10129,7 +10318,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * double mdbx_double_from_key(const MDBX_val)
+     * double mdbx_double_from_key(const MDBX_val key)
      * }
      */
     public static MethodHandle mdbx_double_from_key$handle() {
@@ -10139,7 +10328,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Address for:
      * {@snippet lang=c :
-     * double mdbx_double_from_key(const MDBX_val)
+     * double mdbx_double_from_key(const MDBX_val key)
      * }
      */
     public static MemorySegment mdbx_double_from_key$address() {
@@ -10147,17 +10336,24 @@ public class mdbx_h extends mdbx_h$shared {
     }
 
     /**
+     *  \brief Get a `double` value from a 8-byte key.
+     * \warning There is a Undefined behavior if the key is invalid, i.e. its
+     * length is not the expected 8 bytes, since the conversion reads a fixed
+     * number of bytes regardless of the key's actual `iov_len`.
+     * \param [in] key  The key made by \ref mdbx_key_from_double().
+     * \returns The original `double` value. 
+     *
      * {@snippet lang=c :
-     * double mdbx_double_from_key(const MDBX_val)
+     * double mdbx_double_from_key(const MDBX_val key)
      * }
      */
-    public static double mdbx_double_from_key(MemorySegment x0) {
+    public static double mdbx_double_from_key(MemorySegment key) {
         var mh$ = mdbx_double_from_key.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_double_from_key", x0);
+                traceDowncall("mdbx_double_from_key", key);
             }
-            return (double)mh$.invokeExact(x0);
+            return (double)mh$.invokeExact(key);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -10179,7 +10375,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * float mdbx_float_from_key(const MDBX_val)
+     * float mdbx_float_from_key(const MDBX_val key)
      * }
      */
     public static FunctionDescriptor mdbx_float_from_key$descriptor() {
@@ -10189,7 +10385,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * float mdbx_float_from_key(const MDBX_val)
+     * float mdbx_float_from_key(const MDBX_val key)
      * }
      */
     public static MethodHandle mdbx_float_from_key$handle() {
@@ -10199,7 +10395,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Address for:
      * {@snippet lang=c :
-     * float mdbx_float_from_key(const MDBX_val)
+     * float mdbx_float_from_key(const MDBX_val key)
      * }
      */
     public static MemorySegment mdbx_float_from_key$address() {
@@ -10207,17 +10403,24 @@ public class mdbx_h extends mdbx_h$shared {
     }
 
     /**
+     *  \brief Get a `float` value from a 4-byte key.
+     * \warning There is a Undefined behavior if the key is invalid, i.e. its
+     * length is not the expected 4 bytes, since the conversion reads a fixed
+     * number of bytes regardless of the key's actual `iov_len`.
+     * \param [in] key  The key made by \ref mdbx_key_from_float().
+     * \returns The original `float` value. 
+     *
      * {@snippet lang=c :
-     * float mdbx_float_from_key(const MDBX_val)
+     * float mdbx_float_from_key(const MDBX_val key)
      * }
      */
-    public static float mdbx_float_from_key(MemorySegment x0) {
+    public static float mdbx_float_from_key(MemorySegment key) {
         var mh$ = mdbx_float_from_key.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_float_from_key", x0);
+                traceDowncall("mdbx_float_from_key", key);
             }
-            return (float)mh$.invokeExact(x0);
+            return (float)mh$.invokeExact(key);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -10239,7 +10442,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int32_t mdbx_int32_from_key(const MDBX_val)
+     * int32_t mdbx_int32_from_key(const MDBX_val key)
      * }
      */
     public static FunctionDescriptor mdbx_int32_from_key$descriptor() {
@@ -10249,7 +10452,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int32_t mdbx_int32_from_key(const MDBX_val)
+     * int32_t mdbx_int32_from_key(const MDBX_val key)
      * }
      */
     public static MethodHandle mdbx_int32_from_key$handle() {
@@ -10259,7 +10462,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Address for:
      * {@snippet lang=c :
-     * int32_t mdbx_int32_from_key(const MDBX_val)
+     * int32_t mdbx_int32_from_key(const MDBX_val key)
      * }
      */
     public static MemorySegment mdbx_int32_from_key$address() {
@@ -10267,17 +10470,24 @@ public class mdbx_h extends mdbx_h$shared {
     }
 
     /**
+     *  \brief Get a `int32_t` value from a 4-byte key.
+     * \warning There is a Undefined behavior if the key is invalid, i.e. its
+     * length is not the expected 4 bytes, since the conversion reads a fixed
+     * number of bytes regardless of the key's actual `iov_len`.
+     * \param [in] key  The key made by \ref mdbx_key_from_int32().
+     * \returns The original `int32_t` value. 
+     *
      * {@snippet lang=c :
-     * int32_t mdbx_int32_from_key(const MDBX_val)
+     * int32_t mdbx_int32_from_key(const MDBX_val key)
      * }
      */
-    public static int mdbx_int32_from_key(MemorySegment x0) {
+    public static int mdbx_int32_from_key(MemorySegment key) {
         var mh$ = mdbx_int32_from_key.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_int32_from_key", x0);
+                traceDowncall("mdbx_int32_from_key", key);
             }
-            return (int)mh$.invokeExact(x0);
+            return (int)mh$.invokeExact(key);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -10299,7 +10509,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int64_t mdbx_int64_from_key(const MDBX_val)
+     * int64_t mdbx_int64_from_key(const MDBX_val key)
      * }
      */
     public static FunctionDescriptor mdbx_int64_from_key$descriptor() {
@@ -10309,7 +10519,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int64_t mdbx_int64_from_key(const MDBX_val)
+     * int64_t mdbx_int64_from_key(const MDBX_val key)
      * }
      */
     public static MethodHandle mdbx_int64_from_key$handle() {
@@ -10319,7 +10529,7 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Address for:
      * {@snippet lang=c :
-     * int64_t mdbx_int64_from_key(const MDBX_val)
+     * int64_t mdbx_int64_from_key(const MDBX_val key)
      * }
      */
     public static MemorySegment mdbx_int64_from_key$address() {
@@ -10327,17 +10537,24 @@ public class mdbx_h extends mdbx_h$shared {
     }
 
     /**
+     *  \brief Get a `int64_t` value from a 8-byte key.
+     * \warning There is a Undefined behavior if the key is invalid, i.e. its
+     * length is not the expected 8 bytes, since the conversion reads a fixed
+     * number of bytes regardless of the key's actual `iov_len`.
+     * \param [in] key  The key made by \ref mdbx_key_from_int64().
+     * \returns The original `int64_t` value. 
+     *
      * {@snippet lang=c :
-     * int64_t mdbx_int64_from_key(const MDBX_val)
+     * int64_t mdbx_int64_from_key(const MDBX_val key)
      * }
      */
-    public static long mdbx_int64_from_key(MemorySegment x0) {
+    public static long mdbx_int64_from_key(MemorySegment key) {
         var mh$ = mdbx_int64_from_key.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_int64_from_key", x0);
+                traceDowncall("mdbx_int64_from_key", key);
             }
-            return (long)mh$.invokeExact(x0);
+            return (long)mh$.invokeExact(key);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -11610,6 +11827,12 @@ public class mdbx_h extends mdbx_h$shared {
      *                           (\ref MDBX_CURRENT | \ref MDBX_NOOVERWRITE)
      *                           combination for selection particular item from
      *                           multi-value/duplicates.
+     *                           The flags are a subset of those of \ref mdbx_put():
+     *                           \ref MDBX_ALLDUPS is not applicable here and rejected
+     *                           with \ref MDBX_EINVAL, as well as \ref MDBX_APPEND
+     *                           and \ref MDBX_APPENDDUP together with
+     *                           \ref MDBX_CURRENT; the deletion (new_data = NULL)
+     *                           requires \ref MDBX_CURRENT and forbids the rest.
      * 
      * \see mdbx_replace_ex()
      * \see \ref c_crud_hints "Quick reference for Insert/Update/Delete operations"
@@ -11727,6 +11950,12 @@ public class mdbx_h extends mdbx_h$shared {
      *                           (\ref MDBX_CURRENT | \ref MDBX_NOOVERWRITE)
      *                           combination for selection particular item from
      *                           multi-value/duplicates.
+     *                           The flags are a subset of those of \ref mdbx_put():
+     *                           \ref MDBX_ALLDUPS is not applicable here and rejected
+     *                           with \ref MDBX_EINVAL, as well as \ref MDBX_APPEND
+     *                           and \ref MDBX_APPENDDUP together with
+     *                           \ref MDBX_CURRENT; the deletion (new_data = NULL)
+     *                           requires \ref MDBX_CURRENT and forbids the rest.
      * \param [in] preserver     The callback to preserve an original data in case
      *                           it is on a dirty page and could be overwritten.
      * \param [in] preserver_context The optional context pointer for use within the preserving callback.
@@ -13094,6 +13323,17 @@ public class mdbx_h extends mdbx_h$shared {
      * such modification will silently accepted and likely will lead to DB and/or
      * data corruption.
      * 
+     * \note In a read-write transaction the returned values point to the pages of
+     * the database and remain valid only until the next modification of the
+     * database within this transaction: \ref mdbx_cursor_del(),
+     * \ref mdbx_cursor_put(), \ref mdbx_put(), or an update through another
+     * cursor may rewrite the underlying pages (CoW-copying, node packing and
+     * rebalancing). So the caller MUST re-retrieve or copy the values if they
+     * are needed after such modifications. For instance, reusing a \ref MDBX_val
+     * key returned by \ref mdbx_cursor_get() as the key argument of a following
+     * \ref MDBX_SET or \ref MDBX_GET_BOTH after a deletion searches for a
+     * clobbered bytes instead of the intended key.
+     * 
      * \param [in] cursor    A cursor handle returned by \ref mdbx_cursor_open().
      * \param [in,out] key   The key for a retrieved item.
      * \param [in,out] data  The data of a retrieved item.
@@ -13532,15 +13772,24 @@ public class mdbx_h extends mdbx_h$shared {
      *                        but not a pairs.
      * \param [in] op         A cursor operation \ref MDBX_cursor_op (only
      *                        \ref MDBX_FIRST and \ref MDBX_NEXT are supported).
+     *                        \ref MDBX_FIRST always starts from the first pair,
+     *                        whatever the cursor position; \ref MDBX_NEXT
+     *                        continues from the current position.
      * 
      * \returns A non-zero error value on failure and 0 on success,
      *          some possible errors are:
      * \retval MDBX_THREAD_MISMATCH  Given transaction is not owned
      *                               by current thread.
-     * \retval MDBX_NOTFOUND         No any key-value pairs are available.
-     * \retval MDBX_ENODATA          The cursor is already at the end of data.
+     * \retval MDBX_SUCCESS          A chunk of key-value pairs has been returned,
+     *                               and more pairs may be available.
      * \retval MDBX_RESULT_TRUE      The returned chunk is the last one,
      *                               and there are no pairs left.
+     * \retval MDBX_NOTFOUND         No any key-value pairs are available: the
+     *                               table is empty (MDBX_FIRST), or there are no
+     *                               pairs after the cursor position (MDBX_NEXT).
+     * \retval MDBX_ENODATA          The cursor has no position to continue from,
+     *                               i.e. it has never been positioned or was reset
+     *                               (MDBX_NEXT).
      * \retval MDBX_EINVAL           An invalid parameter was specified. 
      *
      * {@snippet lang=c :
@@ -13755,6 +14004,14 @@ public class mdbx_h extends mdbx_h$shared {
      * does not invalidate the cursor, so operations such as \ref MDBX_NEXT can
      * still be used on it. Both \ref MDBX_NEXT and \ref MDBX_GET_CURRENT will
      * return the same record after this operation.
+     * 
+     * \note The deletion rewrites the underlying pages (CoW-copying, node
+     * packing and rebalancing), therefore pointers to the database previously
+     * returned by \ref mdbx_cursor_get() (for this cursor or for any other
+     * cursor of the same write transaction) become stale and must not be used
+     * afterwards. In particular, an \ref MDBX_val key returned by
+     * \ref mdbx_cursor_get() must not be reused as a positioning argument
+     * without re-filling it from an application-owned buffer.
      * 
      * \param [in] cursor  A cursor handle returned by mdbx_cursor_open().
      * 
@@ -14646,12 +14903,21 @@ public class mdbx_h extends mdbx_h$shared {
      * or not.
      * \ingroup c_cursors
      * 
+     * In fact, the function tells whether it makes sense to move the cursor
+     * backward: \ref MDBX_RESULT_FALSE means that there are items before the
+     * current position and moving backward is reasonable, otherwise there is
+     * no such sense.
+     * 
      * \param [in] cursor    A cursor handle returned by \ref mdbx_cursor_open().
      * 
      * \returns A MDBX_RESULT_TRUE or MDBX_RESULT_FALSE value,
      *          otherwise the error code.
-     * \retval MDBX_RESULT_TRUE   Cursor positioned to the first key-value pair
-     * \retval MDBX_RESULT_FALSE  Cursor NOT positioned to the first key-value pair
+     * \retval MDBX_RESULT_TRUE   Cursor positioned to the first key-value pair,
+     *                           or not positioned at all (e.g. the table is empty
+     *                           or the cursor has been reset), i.e. there is no
+     *                           sense to move it backward.
+     * \retval MDBX_RESULT_FALSE  Cursor NOT positioned to the first key-value
+     *                           pair, i.e. moving backward makes sense.
      * \retval OTHERWISE the error code 
      *
      * {@snippet lang=c :
@@ -14718,13 +14984,24 @@ public class mdbx_h extends mdbx_h$shared {
      * 
      * \ingroup c_cursors
      * 
+     * In fact, the function tells whether it makes sense to move the cursor
+     * backward within the current key's multi-values: \ref MDBX_RESULT_FALSE
+     * means that there are multi-values before the current one and moving
+     * backward (\ref MDBX_PREV_DUP) is reasonable, otherwise there is no such
+     * sense. Always \ref MDBX_RESULT_TRUE for a table without \ref MDBX_DUPSORT.
+     * 
      * \param [in] cursor    A cursor handle returned by \ref mdbx_cursor_open().
      * 
      * \returns A \ref MDBX_RESULT_TRUE or \ref MDBX_RESULT_FALSE value, otherwise the error code.
      * 
-     * \retval MDBX_RESULT_TRUE   The cursor is positioned to the first or single multi-value corresponding to the key.
+     * \retval MDBX_RESULT_TRUE   The cursor is positioned to the first or single
+     *                           multi-value corresponding to the key, or not
+     *                           positioned at all, i.e. there is no sense to move
+     *                           it backward.
      * 
-     * \retval MDBX_RESULT_FALSE  The cursor is NOT positioned to the first or single multi-value corresponding to the key.
+     * \retval MDBX_RESULT_FALSE  The cursor is NOT positioned to the first or
+     *                           single multi-value corresponding to the key, i.e.
+     *                           moving backward makes sense.
      * 
      * \retval OTHERWISE the error code 
      *
@@ -14791,11 +15068,20 @@ public class mdbx_h extends mdbx_h$shared {
      *  \brief Determines whether the cursor is pointed to the last key-value pair or not.
      * \ingroup c_cursors
      * 
+     * In fact, the function tells whether it makes sense to move the cursor
+     * forward: \ref MDBX_RESULT_FALSE means that there are items after the
+     * current position and moving forward is reasonable, otherwise there is
+     * no such sense.
+     * 
      * \param [in] cursor    A cursor handle returned by \ref mdbx_cursor_open().
      * 
      * \returns A \ref MDBX_RESULT_TRUE or \ref MDBX_RESULT_FALSE value, otherwise the error code.
-     * \retval MDBX_RESULT_TRUE   Cursor positioned to the last key-value pair
-     * \retval MDBX_RESULT_FALSE  Cursor NOT positioned to the last key-value pair
+     * \retval MDBX_RESULT_TRUE   Cursor positioned to the last key-value pair,
+     *                           or not positioned at all (e.g. the table is empty
+     *                           or the cursor has been reset), i.e. there is no
+     *                           sense to move it forward.
+     * \retval MDBX_RESULT_FALSE  Cursor NOT positioned to the last key-value
+     *                           pair, i.e. moving forward makes sense.
      * \retval OTHERWISE the error code 
      *
      * {@snippet lang=c :
@@ -14861,13 +15147,24 @@ public class mdbx_h extends mdbx_h$shared {
      *  \brief Determines whether the cursor is on the last or single multi-value corresponding to the key.
      * \ingroup c_cursors
      * 
+     * In fact, the function tells whether it makes sense to move the cursor
+     * forward within the current key's multi-values: \ref MDBX_RESULT_FALSE
+     * means that there are multi-values after the current one and moving
+     * forward (\ref MDBX_NEXT_DUP) is reasonable, otherwise there is no such
+     * sense. Always \ref MDBX_RESULT_TRUE for a table without \ref MDBX_DUPSORT.
+     * 
      * \param [in] cursor    A cursor handle returned by \ref mdbx_cursor_open().
      * 
      * \returns A \ref MDBX_RESULT_TRUE or \ref MDBX_RESULT_FALSE value, otherwise the error code.
      * 
-     * \retval MDBX_RESULT_TRUE   The cursor is positioned to the last or single multi-value corresponding to the key.
+     * \retval MDBX_RESULT_TRUE   The cursor is positioned to the last or single
+     *                           multi-value corresponding to the key, or not
+     *                           positioned at all, i.e. there is no sense to move
+     *                           it forward.
      * 
-     * \retval MDBX_RESULT_FALSE  The cursor is NOT positioned to the last or single multi-value corresponding to the key.
+     * \retval MDBX_RESULT_FALSE  The cursor is NOT positioned to the last or
+     *                           single multi-value corresponding to the key, i.e.
+     *                           moving forward makes sense.
      * 
      * \retval OTHERWISE the error code 
      *
@@ -16473,16 +16770,67 @@ public class mdbx_h extends mdbx_h$shared {
            throw new AssertionError("should not reach here", ex$);
         }
     }
+    private static final int MDBX_PREOPEN_LEGACY = (int)0L;
+    /**
+     *  \brief Legacy behavior: if the newest meta-page is not steady, fail with
+     * \ref MDBX_CORRUPTED regardless of the boot-id. 
+     *
+     * {@snippet lang=c :
+     * enum MDBX_preopen_flags.MDBX_PREOPEN_LEGACY = 0
+     * }
+     */
+    public static int MDBX_PREOPEN_LEGACY() {
+        return MDBX_PREOPEN_LEGACY;
+    }
+    private static final int MDBX_PREOPEN_PROPERLY = (int)1L;
+    /**
+     *  \brief If the newest meta-page is not steady, fail with
+     * \ref MDBX_WANNA_RECOVERY regardless of the boot-id, even if a usable steady
+     * checkpoint exists. 
+     *
+     * {@snippet lang=c :
+     * enum MDBX_preopen_flags.MDBX_PREOPEN_PROPERLY = 1
+     * }
+     */
+    public static int MDBX_PREOPEN_PROPERLY() {
+        return MDBX_PREOPEN_PROPERLY;
+    }
+    private static final int MDBX_PREOPEN_PESSIMISTIC = (int)2L;
+    /**
+     *  \brief Use the newest steady checkpoint regardless of the boot-id, fail
+     * with \ref MDBX_CORRUPTED if there is no usable steady checkpoint. 
+     *
+     * {@snippet lang=c :
+     * enum MDBX_preopen_flags.MDBX_PREOPEN_PESSIMISTIC = 2
+     * }
+     */
+    public static int MDBX_PREOPEN_PESSIMISTIC() {
+        return MDBX_PREOPEN_PESSIMISTIC;
+    }
+    private static final int MDBX_PREOPEN_OPTIMISTIC = (int)3L;
+    /**
+     *  \brief Treat a weak checkpoint whose boot-id matches the current one as
+     * if it was steady, so the newest usable meta-page is reported. Fail with
+     * \ref MDBX_CORRUPTED if there are no usable meta-pages. 
+     *
+     * {@snippet lang=c :
+     * enum MDBX_preopen_flags.MDBX_PREOPEN_OPTIMISTIC = 3
+     * }
+     */
+    public static int MDBX_PREOPEN_OPTIMISTIC() {
+        return MDBX_PREOPEN_OPTIMISTIC;
+    }
 
-    private static class mdbx_preopen_snapinfo {
+    private static class mdbx_preopen_snapinfo_ex {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             mdbx_h.C_INT,
             mdbx_h.C_POINTER,
+            mdbx_h.C_INT,
             mdbx_h.C_POINTER,
             mdbx_h.C_LONG_LONG
         );
 
-        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("mdbx_preopen_snapinfo");
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("mdbx_preopen_snapinfo_ex");
 
         public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
@@ -16490,35 +16838,36 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfo(const char *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_ex(const char *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static FunctionDescriptor mdbx_preopen_snapinfo$descriptor() {
-        return mdbx_preopen_snapinfo.DESC;
+    public static FunctionDescriptor mdbx_preopen_snapinfo_ex$descriptor() {
+        return mdbx_preopen_snapinfo_ex.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfo(const char *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_ex(const char *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static MethodHandle mdbx_preopen_snapinfo$handle() {
-        return mdbx_preopen_snapinfo.HANDLE;
+    public static MethodHandle mdbx_preopen_snapinfo_ex$handle() {
+        return mdbx_preopen_snapinfo_ex.HANDLE;
     }
 
     /**
      * Address for:
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfo(const char *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_ex(const char *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static MemorySegment mdbx_preopen_snapinfo$address() {
-        return mdbx_preopen_snapinfo.ADDR;
+    public static MemorySegment mdbx_preopen_snapinfo_ex$address() {
+        return mdbx_preopen_snapinfo_ex.ADDR;
     }
 
     /**
-     *  \brief Gets basic information about the database without opening it.
+     *  \brief Gets basic information about the database without opening it, with
+     * explicit control of weak-checkpoint processing.
      * \ingroup c_opening
      * 
      * The purpose of the function is to obtain basic information without opening the database nor mapping data to memory,
@@ -16526,12 +16875,10 @@ public class mdbx_h extends mdbx_h$shared {
      * adjusting the options for working with the database before opening it, as well as in scripts, file managers and other
      * auxiliary utilities.
      * 
-     * \todo Add to the API a possibility to install a callback for reviewing the
-     * database options during its opening (while holding locks).
-     * 
      * \param [in]  pathname  The path to the directory or database file.
+     * \param [in]  mode      The mode of processing weak checkpoints, see \ref MDBX_preopen_flags.
      * \param [out] info      A pointer to the \ref MDBX_envinfo structure to get information.
-     * \param [in] bytes      The size of the \ref MDBX_envinfo structure,
+     * \param [in]  bytes     The size of the \ref MDBX_envinfo structure,
      *                        which is used to ensure ABI compatibility.
      * 
      * \note Only some fields of the \ref MDBX_envinfo structure will be provided/filled-in, the values of which can be
@@ -16543,19 +16890,20 @@ public class mdbx_h extends mdbx_h$shared {
      * a process working with the database. In particular, there is no obstacle to another process deleting the database and
      * recreating it with a different page size and/or changing any other parameters.
      * 
-     * \returns A non-zero error value on failure and 0 on success. 
+     * \returns A non-zero error value on failure and 0 on success.
+     * \see mdbx_preopen_snapinfo() 
      *
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfo(const char *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_ex(const char *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static int mdbx_preopen_snapinfo(MemorySegment pathname, MemorySegment info, long bytes) {
-        var mh$ = mdbx_preopen_snapinfo.HANDLE;
+    public static int mdbx_preopen_snapinfo_ex(MemorySegment pathname, int mode, MemorySegment info, long bytes) {
+        var mh$ = mdbx_preopen_snapinfo_ex.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_preopen_snapinfo", pathname, info, bytes);
+                traceDowncall("mdbx_preopen_snapinfo_ex", pathname, mode, info, bytes);
             }
-            return (int)mh$.invokeExact(pathname, info, bytes);
+            return (int)mh$.invokeExact(pathname, mode, info, bytes);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -16563,15 +16911,16 @@ public class mdbx_h extends mdbx_h$shared {
         }
     }
 
-    private static class mdbx_preopen_snapinfoW {
+    private static class mdbx_preopen_snapinfo_exW {
         public static final FunctionDescriptor DESC = FunctionDescriptor.of(
             mdbx_h.C_INT,
             mdbx_h.C_POINTER,
+            mdbx_h.C_INT,
             mdbx_h.C_POINTER,
             mdbx_h.C_LONG_LONG
         );
 
-        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("mdbx_preopen_snapinfoW");
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("mdbx_preopen_snapinfo_exW");
 
         public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
     }
@@ -16579,50 +16928,50 @@ public class mdbx_h extends mdbx_h$shared {
     /**
      * Function descriptor for:
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfoW(const wchar_t *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_exW(const wchar_t *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static FunctionDescriptor mdbx_preopen_snapinfoW$descriptor() {
-        return mdbx_preopen_snapinfoW.DESC;
+    public static FunctionDescriptor mdbx_preopen_snapinfo_exW$descriptor() {
+        return mdbx_preopen_snapinfo_exW.DESC;
     }
 
     /**
      * Downcall method handle for:
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfoW(const wchar_t *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_exW(const wchar_t *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static MethodHandle mdbx_preopen_snapinfoW$handle() {
-        return mdbx_preopen_snapinfoW.HANDLE;
+    public static MethodHandle mdbx_preopen_snapinfo_exW$handle() {
+        return mdbx_preopen_snapinfo_exW.HANDLE;
     }
 
     /**
      * Address for:
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfoW(const wchar_t *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_exW(const wchar_t *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static MemorySegment mdbx_preopen_snapinfoW$address() {
-        return mdbx_preopen_snapinfoW.ADDR;
+    public static MemorySegment mdbx_preopen_snapinfo_exW$address() {
+        return mdbx_preopen_snapinfo_exW.ADDR;
     }
 
     /**
-     *  \copydoc mdbx_preopen_snapinfo()
+     *  \copydoc mdbx_preopen_snapinfo_ex()
      * \ingroup c_opening
      * \note Available only on Windows.
-     * \see mdbx_preopen_snapinfo() 
+     * \see mdbx_preopen_snapinfo_ex() 
      *
      * {@snippet lang=c :
-     * int mdbx_preopen_snapinfoW(const wchar_t *pathname, MDBX_envinfo *info, size_t bytes)
+     * int mdbx_preopen_snapinfo_exW(const wchar_t *pathname, MDBX_preopen_flags mode, MDBX_envinfo *info, size_t bytes)
      * }
      */
-    public static int mdbx_preopen_snapinfoW(MemorySegment pathname, MemorySegment info, long bytes) {
-        var mh$ = mdbx_preopen_snapinfoW.HANDLE;
+    public static int mdbx_preopen_snapinfo_exW(MemorySegment pathname, int mode, MemorySegment info, long bytes) {
+        var mh$ = mdbx_preopen_snapinfo_exW.HANDLE;
         try {
             if (TRACE_DOWNCALLS) {
-                traceDowncall("mdbx_preopen_snapinfoW", pathname, info, bytes);
+                traceDowncall("mdbx_preopen_snapinfo_exW", pathname, mode, info, bytes);
             }
-            return (int)mh$.invokeExact(pathname, info, bytes);
+            return (int)mh$.invokeExact(pathname, mode, info, bytes);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -17314,6 +17663,22 @@ public class mdbx_h extends mdbx_h$shared {
      * committed and can be interrupted in any way while ensuring the durability of the database specified when it was
      * opened.
      * 
+     * \note If a write transaction is already started by the caller for the given environment, it is adopted and the
+     * defragmentation proceeds within it. In this case each cycle ends with a checkpoint of this transaction, i.e. the
+     * caller's pending changes are committed in the middle of the defragmentation and will survive a subsequent
+     * \ref mdbx_txn_abort(). The caller's cursors are detached at such intermediate commits and a further use of ones
+     * safely returns \ref MDBX_EINVAL.
+     * 
+     * Defragmentation is an alternative to making a copy of the database with compaction (mdbx_env_copy() with
+     * \ref MDBX_CP_COMPACT, mdbx_copy -c), for cases where creating a copy is unacceptable, for instance due to
+     * insufficient space. A partial defragmentation of a few cycles is relatively quick, while the complete one almost
+     * always requires more page movements and I/O operations, like sorting without using additional memory. Moreover,
+     * when large/overflow pages are present (long values stored as runs of adjacent pages), the complete defragmentation
+     * may be unattainable at a reasonable cost: relocating such a run requires preliminary forming of an adjacent free
+     * run of the same size. In such cases the defragmentation stops after a few unproductive cycles with
+     * \ref MDBX_defrag_large_chunk among the stopping_reasons, while the database stays consistent since every cycle
+     * is committed transactionally.
+     * 
      * \param [in] env                   A pointer to an instance of environment.
      * 
      * \param [in] defrag_atleast        The required at least number of pages by which the database
@@ -17337,11 +17702,17 @@ public class mdbx_h extends mdbx_h$shared {
      *                                   defragment. When the specified limit is reached, defragmentation will not
      *                                   continue, but the stage of writing the moved pages that has already begun
      *                                   will be completed. Must be greater or equal to `time_atleast_dot16`.
+     *                                   The limit stops scheduling new movements; the moving phase of the current cycle
+     *                                   completes within the auto-sized batch, and the intermediate result is saved by
+     *                                   the cycle's checkpoint.
      *                                   Specify zero if in doubt or not known, this will mean no limit.
      * 
      * \param [in] acceptable_backlash   Defragmentation stops if a next cycle will unable to shrink database by the
      *                                   number of pages more than the specified value. This avoids the last few
      *                                   defragmentation cycles, which do not significantly reduce the size of the database.
+     *                                   Values greater than `maxgc_large1page` (the maximum number of page-numbers that
+     *                                   fits a single GC record) are silently reduced to it, since the residual slack
+     *                                   below this threshold cannot be reclaimed by moving individual pages.
      *                                   Specify `-1` if in doubt or not known, this will mean autopilot.
      * 
      * \param [in] preferred_batch       The preferred maximum number of pages to be moved per defragmentation cycle.

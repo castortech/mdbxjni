@@ -71,4 +71,10 @@ public class EnvOptions {
 	public static final int OPT_SUBPAGE_RESERVE_PREREQ       = MDBX_opt_subpage_reserve_prereq         ;
 	/** See {@link JNI#MDBX_opt_subpage_reserve_limit}. */
 	public static final int OPT_SUBPAGE_RESERVE_LIMIT        = MDBX_opt_subpage_reserve_limit          ;
+	/** See {@link JNI#MDBX_opt_split_reserve}. */
+	public static final int OPT_SPLIT_RESERVE                = MDBX_opt_split_reserve                  ;
+	/** See {@link JNI#MDBX_opt_presync_threshold}. */
+	public static final int OPT_PRESYNC_THRESHOLD            = MDBX_opt_presync_threshold              ;
+	/** See {@link JNI#MDBX_opt_shrink_retry_period}. */
+	public static final int OPT_SHRINK_RETRY_PERIOD          = MDBX_opt_shrink_retry_period            ;
 }

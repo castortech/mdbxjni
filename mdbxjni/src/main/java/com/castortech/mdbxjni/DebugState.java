@@ -67,6 +67,9 @@ public class DebugState {
 		if ((flags & MDBX_DBG_DONT_UPGRADE) == MDBX_DBG_DONT_UPGRADE) {
 			dbgFlags.add(DebugFlags.DONT_UPGRADE);
 		}
+		if ((flags & MDBX_DBG_ERR) == MDBX_DBG_ERR) {
+			dbgFlags.add(DebugFlags.ERR);
+		}
 		if ((flags & MDBX_DBG_DONTCHANGE) == MDBX_DBG_DONTCHANGE) {
 			dbgFlags.add(DebugFlags.DONT_CHANGE);
 		}
