@@ -45,6 +45,7 @@ Done on 2026-12-22, as planned.
 - Jars built in `target`, version `0.14.4-4-SNAPSHOT`, which the pom already had:
   `mdbxjni/target/mdbx-ffm-0.14.4-4-SNAPSHOT.jar` and `mdbxjni-win64/target/mdbx-ffm-win64-0.14.4-4-SNAPSHOT.jar`.
   The `mdbx.dll` inside has SHA-256 `61943171…e8a3a5`, the same as the stable build that was tested.
-- Only Windows was tested; the GitHub run on all systems is still to come. The branch name matches no push trigger, so
-  it has to be started by hand.
+- GitHub run 51059217775, started by hand because the branch name matches no push trigger: 96 tests passed on
+  ubuntu-24.04, windows-2022, macos-15 and macos-15-intel. The `all` jar check passed on all four systems; on macos-15 it
+  was first cancelled for lack of a machine and passed when rerun. Release and central were skipped.
 - A `mvn clean` deletes the jars: the IRIS side copies them into `hgdb_internal.store.mdbx/jars` on its topic branch.
